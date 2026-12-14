@@ -10,8 +10,34 @@ permissions:
   contents: write
 
 jobs:
+  prepare-release:
+    name: Create Draft Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure Draft Release Exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ github.ref_name }}"
+          if ! gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo "${{ github.repository }}" \
+              --draft \
+              --title "AuraBridge $TAG" \
+              --notes "### AuraBridge $TAG
+          - **Universal Protocol Engine**: Full lossless bidirectional support for **Google Gemini Native** (\`/v1beta/models/...\` + \`ThoughtSignature\` preservation + strict Gemini JSON Schema sanitizer), **Anthropic Messages** (\`/v1/messages\`), **OpenAI Responses** (\`/v1/responses\`), and **OpenAI Chat Completions** (\`/v1/chat/completions\`)
+          - **Multi-Provider Seamless Failover**: Configure multiple upstream providers (AgentRouter, Google Gemini AI Studio, OpenRouter, DeepSeek, OpenAI, Anthropic, Ollama, Custom New-API) with automatic circuit-breaker failover and cross-provider tier remapping
+          - **Isolated Local Bridge Keys**: Auto-generated \`ab-local-...\` local keys authenticate connected apps (Claude Code, Gemini CLI, DeepSeek Harness, Claude Desktop, Cursor/Cline) without ever exposing real upstream API keys
+          - **Context Optimizer & Token Saver**: SHA-256 duplicate tool-output deduplication, Head+Tail pruning of old tool logs, MCP tool schema slimming, sliding-window compaction, and smart thinking budget auto-scaling
+          - **AgentRouter / New-API Account API**: Live balance & spending metrics (\`/api/user/self\`), live model discovery & Auto-Map (\`/api/user/models\`), API key CRUD & model scoping (\`/api/token/\`), live billing logs, and daily check-in scheduling
+          - **Cross-Platform Builds & Signed Auto-Updater**: Windows (\`x64\`, \`x86\`, \`ARM64\`), macOS (\`Apple Silicon\`, \`Intel\`, \`Universal\`), and Linux (\`x86_64\`, \`ARM64\`) with atomic \`latest.json\`"
+          fi
+
   publish-tauri:
     name: Build & Sign (${{ matrix.arch_label }})
+    needs: prepare-release
+    if: always() && (needs.prepare-release.result == 'success' || needs.prepare-release.result == 'skipped')
     strategy:
       fail-fast: false
       matrix:
@@ -121,8 +147,9 @@ jobs:
             - **Context Optimizer & Token Saver**: SHA-256 duplicate tool-output deduplication, Head+Tail pruning of old tool logs, MCP tool schema slimming, sliding-window compaction, and smart thinking budget auto-scaling
             - **AgentRouter / New-API Account API**: Live balance & spending metrics (`/api/user/self`), live model discovery & Auto-Map (`/api/user/models`), API key CRUD & model scoping (`/api/token/`), live billing logs, and daily check-in scheduling
             - **Cross-Platform Builds & Signed Auto-Updater**: Windows (`x64`, `x86`, `ARM64`), macOS (`Apple Silicon`, `Intel`, `Universal`), and Linux (`x86_64`, `ARM64`) with `latest.json`
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
+          includeUpdaterJson: true
           args: --target ${{ matrix.target }}
 
       - name: Build Custom AuraBridge Setup Wizard (Windows)
@@ -169,3 +196,107 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release upload "${{ github.ref_name }}" "dist-linux/AuraBridge-${{ matrix.arch_label }}-portable" --repo "${{ github.repository }}" --clobber
+
+  finalize-release:
+    name: Build Complete latest.json & Publish Release
+    needs: publish-tauri
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assemble Deterministic latest.json & Publish Atomically
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p sigs
+          gh release download "$TAG_NAME" --repo "$REPO" --pattern "*.sig" --dir sigs
+          gh release view "$TAG_NAME" --repo "$REPO" --json body,assets > release_meta.json
+
+          python3 - <<'PY'
+          import datetime, json, os, pathlib, sys
+
+          tag = os.environ["TAG_NAME"]
+          repo = os.environ["REPO"]
+          version = tag.lstrip("v")
+          meta = json.loads(pathlib.Path("release_meta.json").read_text(encoding="utf-8"))
+          notes = meta.get("body", f"AuraBridge {tag}")
+          asset_names = {a["name"] for a in meta.get("assets", [])}
+          base_url = f"https://github.com/{repo}/releases/download/{tag}"
+
+          def read_sig(sig_path: pathlib.Path) -> str:
+              return sig_path.read_text(encoding="utf-8").strip()
+
+          platforms = {}
+          for sig_path in sorted(pathlib.Path("sigs").glob("*.sig")):
+              sig_name = sig_path.name
+              artifact = sig_name[:-4]
+              if artifact not in asset_names:
+                  continue
+              entry = {"signature": read_sig(sig_path), "url": f"{base_url}/{artifact}"}
+              low = artifact.lower()
+              if low.endswith("_x64_en-us.msi"):
+                  platforms["windows-x86_64"] = entry
+                  platforms["windows-x86_64-msi"] = entry
+              elif low.endswith("_x64-setup.exe"):
+                  platforms["windows-x86_64-nsis"] = entry
+                  platforms.setdefault("windows-x86_64", entry)
+              elif low.endswith("_x86_en-us.msi"):
+                  platforms["windows-i686"] = entry
+                  platforms["windows-i686-msi"] = entry
+              elif low.endswith("_x86-setup.exe"):
+                  platforms["windows-i686-nsis"] = entry
+                  platforms.setdefault("windows-i686", entry)
+              elif low.endswith("_arm64_en-us.msi"):
+                  platforms["windows-aarch64"] = entry
+                  platforms["windows-aarch64-msi"] = entry
+              elif low.endswith("_arm64-setup.exe"):
+                  platforms["windows-aarch64-nsis"] = entry
+                  platforms.setdefault("windows-aarch64", entry)
+              elif low.endswith("_aarch64.app.tar.gz"):
+                  platforms["darwin-aarch64"] = entry
+                  platforms["darwin-aarch64-app"] = entry
+              elif low.endswith("_x64.app.tar.gz"):
+                  platforms["darwin-x86_64"] = entry
+                  platforms["darwin-x86_64-app"] = entry
+              elif low.endswith("_amd64.appimage"):
+                  platforms["linux-x86_64"] = entry
+                  platforms["linux-x86_64-appimage"] = entry
+              elif low.endswith("_amd64.deb"):
+                  platforms["linux-x86_64-deb"] = entry
+              elif low.endswith(".x86_64.rpm"):
+                  platforms["linux-x86_64-rpm"] = entry
+              elif low.endswith("_aarch64.appimage"):
+                  platforms["linux-aarch64"] = entry
+                  platforms["linux-aarch64-appimage"] = entry
+              elif low.endswith("_arm64.deb"):
+                  platforms["linux-aarch64-deb"] = entry
+              elif low.endswith(".aarch64.rpm"):
+                  platforms["linux-aarch64-rpm"] = entry
+
+          required = [
+              "windows-x86_64",
+              "windows-i686",
+              "windows-aarch64",
+              "darwin-aarch64",
+              "darwin-x86_64",
+              "linux-x86_64",
+              "linux-aarch64",
+          ]
+          missing = [k for k in required if k not in platforms]
+          if missing:
+              print(f"ERROR: Missing required updater platforms in latest.json: {missing}", file=sys.stderr)
+              sys.exit(1)
+
+          manifest = {
+              "version": version,
+              "notes": notes,
+              "pub_date": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+              "platforms": dict(sorted(platforms.items())),
+          }
+          pathlib.Path("latest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          print(f"Built latest.json for v{version} with {len(platforms)} platform entries:", sorted(platforms.keys()))
+          PY
+
+          gh release upload "$TAG_NAME" latest.json --repo "$REPO" --clobber
+          gh release edit "$TAG_NAME" --repo "$REPO" --draft=false --latest

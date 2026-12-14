@@ -1410,7 +1410,7 @@ async fn handle_save_platform_config(
             p.system_access_token = tok.to_string();
         }
         if let Some(uid) = body.get("userId").and_then(Value::as_str) {
-            p.user_id = uid.trim().to_string();
+            p.user_id = crate::platform_api::normalize_user_id(uid);
         }
         if let Some(v) = body.get("autoSyncModels").and_then(Value::as_bool) {
             p.auto_sync_models = v;

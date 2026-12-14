@@ -223,6 +223,30 @@ fn looks_like_waf_or_html(body: &str, status: u16) -> bool {
         || (status == 403 && l.contains("cloudflare"))
 }
 
+/// Normalize a New-API / AgentRouter user ID string so copy-pasted badges like
+/// `"ID: 33989"` or `"#33989"` become `"33989"`.
+pub fn normalize_user_id(raw: &str) -> String {
+    let mut s = raw.trim();
+    for prefix in ["ID:", "id:", "Id:", "UID:", "uid:", "#"] {
+        if let Some(rest) = s.strip_prefix(prefix) {
+            s = rest.trim();
+        }
+    }
+    s.to_string()
+}
+
+fn enrich_platform_error_message(msg: &str) -> String {
+    let clean = redact_secrets(msg);
+    let lower = clean.to_ascii_lowercase();
+    if lower.contains("new-api-user") || lower.contains("rix-api-user") {
+        format!(
+            "{clean} — Verify that 'New-Api-User ID' exactly matches the numeric ID shown next to your username on the platform dashboard (e.g. ID: 33989)."
+        )
+    } else {
+        clean
+    }
+}
+
 pub struct PlatformApiClient {
     http: Client,
 }
@@ -256,9 +280,9 @@ impl PlatformApiClient {
         if !token.is_empty() {
             b = b.header("Authorization", format!("Bearer {token}"));
         }
-        let uid = cfg.user_id.trim();
+        let uid = normalize_user_id(&cfg.user_id);
         if !uid.is_empty() {
-            b = b.header("New-Api-User", uid).header("Rix-Api-User", uid);
+            b = b.header("New-Api-User", &uid).header("Rix-Api-User", &uid);
         }
         b
     }
@@ -293,7 +317,7 @@ impl PlatformApiClient {
             return Err(PlatformApiError {
                 status,
                 waf_or_browser_required: false,
-                message: redact_secrets(msg),
+                message: enrich_platform_error_message(msg),
             });
         }
         if parsed.get("success").and_then(Value::as_bool) == Some(false) {
@@ -304,7 +328,7 @@ impl PlatformApiClient {
             return Err(PlatformApiError {
                 status,
                 waf_or_browser_required: false,
-                message: redact_secrets(msg),
+                message: enrich_platform_error_message(msg),
             });
         }
         Ok(parsed)
@@ -995,5 +1019,17 @@ mod tests {
         assert_eq!(checkin.credited_usd, Some(25.0));
 
         srv.abort();
+    }
+
+    #[test]
+    fn normalizes_user_id_and_enriches_mismatch_errors() {
+        assert_eq!(normalize_user_id(" 33989 "), "33989");
+        assert_eq!(normalize_user_id("ID: 33989"), "33989");
+        assert_eq!(normalize_user_id("#33989"), "33989");
+        assert_eq!(normalize_user_id("uid: 42"), "42");
+
+        let enriched = enrich_platform_error_message("无权进行此操作，New-Api-User 与登录用户不匹配");
+        assert!(enriched.contains("New-Api-User"));
+        assert!(enriched.contains("numeric ID"));
     }
 }

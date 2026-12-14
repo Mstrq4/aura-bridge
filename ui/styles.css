@@ -990,6 +990,12 @@ select:focus-visible {
   padding-inline-end: 78px;
 }
 
+/* .mono forces direction:ltr inside RTL containers while .input-inline-btn stays at physical left */
+[dir="rtl"] .input-with-action .form-control.mono {
+  padding-left: 84px;
+  padding-right: 14px;
+}
+
 .input-inline-btn {
   position: absolute;
   inset-inline-end: 6px;
