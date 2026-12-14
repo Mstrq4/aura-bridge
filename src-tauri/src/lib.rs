@@ -47,11 +47,21 @@ async fn install_github_update(app: tauri::AppHandle) -> Result<String, String> 
     }
 }
 
+fn set_window_hidden_state(win: &tauri::WebviewWindow, hidden: bool) {
+    let script = if hidden {
+        "window.__setAuraHidden && window.__setAuraHidden(true);"
+    } else {
+        "window.__setAuraHidden && window.__setAuraHidden(false);"
+    };
+    let _ = win.eval(script);
+}
+
 fn focus_main_window(app: &tauri::AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.unminimize();
         let _ = win.show();
         let _ = win.set_focus();
+        set_window_hidden_state(&win, false);
     }
 }
 
@@ -115,6 +125,8 @@ pub fn run() {
                 MenuItem::with_id(app, "open", "فتح لوحة التحكم | Open Dashboard", true, None::<&str>)?;
             let item_sync_code =
                 MenuItem::with_id(app, "sync_code", "مزامنة Claude Code CLI", true, None::<&str>)?;
+            let item_sync_gemini =
+                MenuItem::with_id(app, "sync_gemini", "مزامنة Gemini CLI", true, None::<&str>)?;
             let item_sync_dsh =
                 MenuItem::with_id(app, "sync_dsh", "مزامنة DeepSeek Harness", true, None::<&str>)?;
             let item_reload =
@@ -128,6 +140,7 @@ pub fn run() {
                 &[
                     &item_open,
                     &item_sync_code,
+                    &item_sync_gemini,
                     &item_sync_dsh,
                     &item_reload,
                     &item_sep,
@@ -149,7 +162,7 @@ pub fn run() {
             let st_for_menu = bridge_state.clone();
             TrayIconBuilder::with_id("main-tray")
                 .icon(tray_img)
-                .tooltip("AuraBridge — AI Responses Bridge (18787)")
+                .tooltip("AuraBridge — Universal AI Bridge (Gemini / OpenAI / Anthropic)")
                 .menu(&tray_menu)
                 .show_menu_on_left_click(false)
                 .on_tray_icon_event(|tray, event| {
@@ -167,6 +180,10 @@ pub fn run() {
                     "sync_code" => {
                         let c = st_for_menu.config.read().unwrap().clone();
                         let _ = app_sync::apply_claude_code(&c);
+                    }
+                    "sync_gemini" => {
+                        let c = st_for_menu.config.read().unwrap().clone();
+                        let _ = app_sync::apply_gemini_cli(&c);
                     }
                     "sync_dsh" => {
                         let c = st_for_menu.config.read().unwrap().clone();
@@ -191,6 +208,7 @@ pub fn run() {
             if start_minimized {
                 if let Some(win) = app.get_webview_window("main") {
                     let _ = win.hide();
+                    set_window_hidden_state(&win, true);
                 }
             } else {
                 focus_main_window(app.handle());
@@ -198,13 +216,25 @@ pub fn run() {
 
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. } => {
                 if window.label() == "main" {
                     api.prevent_close();
                     let _ = window.hide();
+                    if let Some(wv) = window.app_handle().get_webview_window("main") {
+                        set_window_hidden_state(&wv, true);
+                    }
                 }
             }
+            WindowEvent::Resized(_) => {
+                if window.label() == "main" {
+                    let minimized = window.is_minimized().unwrap_or(false);
+                    if let Some(wv) = window.app_handle().get_webview_window("main") {
+                        set_window_hidden_state(&wv, minimized);
+                    }
+                }
+            }
+            _ => {}
         });
 
     builder

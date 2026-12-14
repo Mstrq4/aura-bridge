@@ -115,11 +115,12 @@ jobs:
           releaseName: "AuraBridge ${{ github.ref_name }}"
           releaseBody: |
             ### AuraBridge ${{ github.ref_name }}
-            - Unified Tauri v2 + Embedded Rust `/v1/responses` Bridge Engine (Instant `<100ms` Native Launch, Zero Node.js)
-            - Windows (`x64`, `x86` 32-bit, `ARM64`) 4-Step Visual Setup Wizard & Portable Executables
-            - macOS (`Apple Silicon`, `Intel`, `Universal`) Signed `.dmg` Bundles
-            - Linux (`x86_64`, `ARM64`) `.AppImage`, `.deb`, `.rpm` & Portable Binaries
-            - Signed Auto-Updater (`latest.json`) across Windows, macOS & Linux
+            - **Universal Protocol Engine**: Full lossless bidirectional support for **Google Gemini Native** (`/v1beta/models/...` + `ThoughtSignature` preservation + strict Gemini JSON Schema sanitizer), **Anthropic Messages** (`/v1/messages`), **OpenAI Responses** (`/v1/responses`), and **OpenAI Chat Completions** (`/v1/chat/completions`)
+            - **Multi-Provider Seamless Failover**: Configure multiple upstream providers (AgentRouter, Google Gemini AI Studio, OpenRouter, DeepSeek, OpenAI, Anthropic, Ollama, Custom New-API) with automatic circuit-breaker failover and cross-provider tier remapping
+            - **Isolated Local Bridge Keys**: Auto-generated `ab-local-...` local keys authenticate connected apps (Claude Code, Gemini CLI, DeepSeek Harness, Claude Desktop, Cursor/Cline) without ever exposing real upstream API keys
+            - **Context Optimizer & Token Saver**: SHA-256 duplicate tool-output deduplication, Head+Tail pruning of old tool logs, MCP tool schema slimming, sliding-window compaction, and smart thinking budget auto-scaling
+            - **AgentRouter / New-API Account API**: Live balance & spending metrics (`/api/user/self`), live model discovery & Auto-Map (`/api/user/models`), API key CRUD & model scoping (`/api/token/`), live billing logs, and daily check-in scheduling
+            - **Cross-Platform Builds & Signed Auto-Updater**: Windows (`x64`, `x86`, `ARM64`), macOS (`Apple Silicon`, `Intel`, `Universal`), and Linux (`x86_64`, `ARM64`) with `latest.json`
           releaseDraft: false
           prerelease: false
           args: --target ${{ matrix.target }}

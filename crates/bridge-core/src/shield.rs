@@ -1,4 +1,6 @@
 use crate::config::{redact_secrets, BridgeConfig};
+use crate::providers::{ProviderEntry, ProviderKind, UpstreamProtocol};
+use crate::router::resolve_effective_protocol;
 use crate::stream::{SseFrame, SseFrameParser};
 use futures_util::StreamExt;
 use regex::Regex;
@@ -42,10 +44,10 @@ pub fn classify_upstream_failure(
     static RE_RATE: OnceLock<Regex> = OnceLock::new();
     static RE_TRANSIENT: OnceLock<Regex> = OnceLock::new();
     let re_rate = RE_RATE.get_or_init(|| {
-        Regex::new(r"(?i)(too_many_requests|rate[\s_-]?limit|exceeded.*rate limit|quota.*exceeded|tokens per minute|requests per minute|Responses upstream too_many_requests)").unwrap()
+        Regex::new(r"(?i)(too_many_requests|rate[\s_-]?limit|resource_exhausted|exceeded.*rate limit|quota.*exceeded|tokens per minute|requests per minute|Responses upstream too_many_requests)").unwrap()
     });
     let re_transient = RE_TRANSIENT.get_or_init(|| {
-        Regex::new(r"(?i)(overloaded|server_error|bad gateway|service unavailable|gateway timeout|timed?\s*out|ECONNRESET|ETIMEDOUT|socket hang up|fetch failed|upstream.*error|error decoding response body|unexpected eof|connection closed|broken pipe|reset by peer|incomplete message|stream error)").unwrap()
+        Regex::new(r"(?i)(overloaded|server_error|bad gateway|service unavailable|gateway timeout|timed?\s*out|ECONNRESET|ETIMEDOUT|socket hang up|fetch failed|upstream.*error|error decoding response body|unexpected eof|connection closed|broken pipe|reset by peer|incomplete message|stream error|internal error)").unwrap()
     });
 
     let code_l = err_code.unwrap_or("").to_ascii_lowercase();
@@ -54,6 +56,7 @@ pub fn classify_upstream_failure(
     if http_status == Some(429)
         || code_l == "too_many_requests"
         || code_l == "rate_limit_exceeded"
+        || code_l == "resource_exhausted"
         || re_rate.is_match(&combined)
     {
         return FailureClassification {
@@ -65,10 +68,11 @@ pub fn classify_upstream_failure(
 
     let transient_status = matches!(
         http_status,
-        Some(408 | 500 | 502 | 503 | 504 | 520 | 522 | 524)
+        Some(408 | 500 | 502 | 503 | 504 | 520 | 522 | 524 | 529)
     );
     let transient_text =
-        matches!(http_status, None | Some(0 | 422) | Some(500..=599)) && re_transient.is_match(&combined);
+        matches!(http_status, None | Some(0 | 422) | Some(500..=599))
+            && re_transient.is_match(&combined);
 
     if transient_status || transient_text {
         return FailureClassification {
@@ -83,6 +87,16 @@ pub fn classify_upstream_failure(
         is_rate_limit: false,
         mapped_status: http_status.filter(|&s| s >= 400).unwrap_or(500),
     }
+}
+
+pub fn should_failover_error(err: &UpstreamBridgeError) -> bool {
+    if err.is_rate_limit {
+        return true;
+    }
+    matches!(
+        err.upstream_status.unwrap_or(err.status),
+        0 | 401 | 402 | 403 | 404 | 408 | 429 | 500..=599
+    )
 }
 
 pub fn extract_retry_after_seconds(headers: Option<&HeaderMap>, raw_body: &str) -> Option<u64> {
@@ -141,59 +155,218 @@ pub fn compute_backoff_delay_ms(
     computed
 }
 
-fn is_stream_commit_event(evt_type: &str) -> bool {
-    matches!(
-        evt_type,
-        "response.output_item.added"
-            | "response.content_part.added"
-            | "response.output_text.delta"
-            | "response.reasoning_summary_text.delta"
-            | "response.reasoning_text.delta"
-            | "response.function_call_arguments.delta"
-            | "response.output_item.done"
-            | "response.completed"
-            | "response.incomplete"
-    )
+fn is_stream_commit_frame(protocol: UpstreamProtocol, frame: &SseFrame) -> bool {
+    if frame.done {
+        return true;
+    }
+    let Some(ref dobj) = frame.data_obj else {
+        return false;
+    };
+    match protocol {
+        UpstreamProtocol::OpenAiResponses | UpstreamProtocol::Auto => {
+            let evt_type = dobj
+                .get("type")
+                .and_then(Value::as_str)
+                .or(frame.event_name.as_deref())
+                .unwrap_or("");
+            matches!(
+                evt_type,
+                "response.output_item.added"
+                    | "response.content_part.added"
+                    | "response.output_text.delta"
+                    | "response.reasoning_summary_text.delta"
+                    | "response.reasoning_text.delta"
+                    | "response.function_call_arguments.delta"
+                    | "response.output_item.done"
+                    | "response.completed"
+                    | "response.incomplete"
+            )
+        }
+        UpstreamProtocol::GeminiNative => dobj
+            .get("candidates")
+            .and_then(Value::as_array)
+            .and_then(|c| c.first())
+            .is_some(),
+        UpstreamProtocol::OpenAiChat => dobj
+            .get("choices")
+            .and_then(Value::as_array)
+            .and_then(|a| a.first())
+            .is_some_and(|c| {
+                let d = c.get("delta");
+                d.and_then(|x| x.get("content"))
+                    .and_then(Value::as_str)
+                    .is_some_and(|s| !s.is_empty())
+                    || d.and_then(|x| x.get("reasoning_content").or_else(|| x.get("reasoning")))
+                        .and_then(Value::as_str)
+                        .is_some_and(|s| !s.is_empty())
+                    || d.and_then(|x| x.get("tool_calls"))
+                        .and_then(Value::as_array)
+                        .is_some_and(|a| !a.is_empty())
+                    || c.get("finish_reason").and_then(Value::as_str).is_some()
+            }),
+        UpstreamProtocol::AnthropicMessages => {
+            let evt_type = dobj
+                .get("type")
+                .and_then(Value::as_str)
+                .or(frame.event_name.as_deref())
+                .unwrap_or("");
+            matches!(
+                evt_type,
+                "content_block_start" | "content_block_delta" | "message_delta" | "message_stop"
+            )
+        }
+    }
+}
+
+fn is_terminal_sse_frame(protocol: UpstreamProtocol, frame: &SseFrame) -> bool {
+    if frame.done {
+        return true;
+    }
+    let Some(ref dobj) = frame.data_obj else {
+        return false;
+    };
+    match protocol {
+        UpstreamProtocol::OpenAiResponses | UpstreamProtocol::Auto => {
+            let typ = dobj.get("type").and_then(Value::as_str).unwrap_or("");
+            matches!(
+                typ,
+                "response.completed" | "response.incomplete" | "response.failed" | "message_stop"
+            )
+        }
+        UpstreamProtocol::GeminiNative => dobj
+            .get("candidates")
+            .and_then(Value::as_array)
+            .and_then(|a| a.first())
+            .and_then(|c| c.get("finishReason"))
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.is_empty()),
+        UpstreamProtocol::OpenAiChat => dobj
+            .get("choices")
+            .and_then(Value::as_array)
+            .and_then(|a| a.first())
+            .and_then(|c| c.get("finish_reason"))
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.is_empty()),
+        UpstreamProtocol::AnthropicMessages => {
+            dobj.get("type").and_then(Value::as_str) == Some("message_stop")
+        }
+    }
 }
 
 fn extract_sse_error_details(evt: &Value) -> Option<(String, String)> {
     let obj = evt.as_object()?;
-    match obj.get("type").and_then(Value::as_str)? {
-        "error" => {
-            let err = obj.get("error").unwrap_or(evt);
-            let code = err
-                .get("code")
-                .or_else(|| err.get("type"))
-                .and_then(Value::as_str)
-                .unwrap_or("stream_error")
-                .to_string();
-            let message = err
-                .get("message")
-                .and_then(Value::as_str)
-                .map(str::to_string)
-                .unwrap_or_else(|| evt.to_string());
-            Some((code, message))
+    if obj.get("type").and_then(Value::as_str) == Some("error")
+        || (obj.contains_key("error") && !obj.contains_key("candidates") && !obj.contains_key("choices"))
+    {
+        let err = obj.get("error").unwrap_or(evt);
+        let code = err
+            .get("code")
+            .or_else(|| err.get("status"))
+            .or_else(|| err.get("type"))
+            .map(|v| match v {
+                Value::String(s) => s.clone(),
+                other => other.to_string(),
+            })
+            .unwrap_or_else(|| "stream_error".to_string());
+        let message = err
+            .get("message")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| evt.to_string());
+        return Some((code, message));
+    }
+    if obj.get("type").and_then(Value::as_str) == Some("response.failed") {
+        let err = obj
+            .get("response")
+            .and_then(|r| r.get("error"))
+            .or_else(|| obj.get("error"))
+            .unwrap_or(&Value::Null);
+        let code = err
+            .get("code")
+            .or_else(|| err.get("type"))
+            .and_then(Value::as_str)
+            .unwrap_or("response_failed")
+            .to_string();
+        let message = err
+            .get("message")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| err.to_string());
+        return Some((code, message));
+    }
+    None
+}
+
+pub fn build_upstream_url(
+    base_url: &str,
+    protocol: UpstreamProtocol,
+    model: &str,
+    stream: bool,
+) -> String {
+    let clean = base_url.trim_end_matches('/');
+    match protocol {
+        UpstreamProtocol::OpenAiResponses | UpstreamProtocol::Auto => {
+            if clean.ends_with("/v1") {
+                format!("{clean}/responses")
+            } else {
+                format!("{clean}/v1/responses")
+            }
         }
-        "response.failed" => {
-            let err = obj
-                .get("response")
-                .and_then(|r| r.get("error"))
-                .or_else(|| obj.get("error"))
-                .unwrap_or(&Value::Null);
-            let code = err
-                .get("code")
-                .or_else(|| err.get("type"))
-                .and_then(Value::as_str)
-                .unwrap_or("response_failed")
-                .to_string();
-            let message = err
-                .get("message")
-                .and_then(Value::as_str)
-                .map(str::to_string)
-                .unwrap_or_else(|| err.to_string());
-            Some((code, message))
+        UpstreamProtocol::OpenAiChat => {
+            if clean.ends_with("/v1") {
+                format!("{clean}/chat/completions")
+            } else {
+                format!("{clean}/v1/chat/completions")
+            }
         }
-        _ => None,
+        UpstreamProtocol::AnthropicMessages => {
+            if clean.ends_with("/v1") {
+                format!("{clean}/messages")
+            } else {
+                format!("{clean}/v1/messages")
+            }
+        }
+        UpstreamProtocol::GeminiNative => {
+            let base_no_v1 = clean
+                .strip_suffix("/v1beta")
+                .or_else(|| clean.strip_suffix("/v1"))
+                .unwrap_or(clean);
+            let clean_model = model.trim_start_matches("models/");
+            if stream {
+                format!("{base_no_v1}/v1beta/models/{clean_model}:streamGenerateContent?alt=sse")
+            } else {
+                format!("{base_no_v1}/v1beta/models/{clean_model}:generateContent")
+            }
+        }
+    }
+}
+
+fn apply_protocol_auth_headers(
+    mut builder: reqwest::RequestBuilder,
+    protocol: UpstreamProtocol,
+    provider_kind: ProviderKind,
+    api_key: &str,
+) -> reqwest::RequestBuilder {
+    let key = api_key.trim();
+    if key.is_empty() {
+        return builder;
+    }
+    match protocol {
+        UpstreamProtocol::GeminiNative => {
+            builder = builder.header("x-goog-api-key", key);
+            // New-API / AgentRouter gateways accept Bearer too; pure Google official uses x-goog-api-key
+            if provider_kind != ProviderKind::GoogleGemini {
+                builder = builder.header("Authorization", format!("Bearer {key}"));
+            }
+            builder
+        }
+        UpstreamProtocol::AnthropicMessages => builder
+            .header("x-api-key", key)
+            .header("Authorization", format!("Bearer {key}"))
+            .header("anthropic-version", "2023-06-01"),
+        UpstreamProtocol::OpenAiResponses
+        | UpstreamProtocol::OpenAiChat
+        | UpstreamProtocol::Auto => builder.header("Authorization", format!("Bearer {key}")),
     }
 }
 
@@ -232,6 +405,12 @@ impl Drop for GateGuard {
                 notify_bg.notify_one();
             });
         }
+    }
+}
+
+impl Default for HeavyRequestGate {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -316,7 +495,7 @@ fn decode_utf8_chunk(pending: &mut Vec<u8>, chunk: &[u8]) -> String {
                         out.push('\u{FFFD}');
                         idx += bad_len;
                     }
-                    None => break, // Incomplete trailing multi-byte UTF-8 sequence; wait for next chunk
+                    None => break,
                 }
             }
         }
@@ -336,12 +515,17 @@ fn flush_utf8_pending(pending: &mut Vec<u8>) -> String {
     text
 }
 
+impl Default for UpstreamClient {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl UpstreamClient {
     pub fn new() -> Self {
         let http = Client::builder()
             .connect_timeout(Duration::from_secs(20))
             .tcp_keepalive(Some(Duration::from_secs(15)))
-            // Disable stale HTTP keep-alive socket reuse so long SSE/WAF edges never fail on half-closed sockets
             .pool_max_idle_per_host(0)
             .build()
             .expect("reqwest client build failed");
@@ -351,24 +535,33 @@ impl UpstreamClient {
         }
     }
 
-    pub async fn request_json<F>(
+    #[allow(clippy::too_many_arguments)]
+    pub async fn request_protocol_json<F>(
         &self,
         config: &BridgeConfig,
+        provider: &ProviderEntry,
+        protocol: UpstreamProtocol,
+        model: &str,
         payload: &Value,
-        api_key: &str,
         is_heavy: bool,
+        max_retries_override: Option<u32>,
         mut on_retry: F,
     ) -> Result<Value, UpstreamBridgeError>
     where
         F: FnMut(bool),
     {
-        let url = format!("{}/v1/responses", config.upstream_base_url);
-        let max_attempts = config.max_upstream_retries.saturating_add(1).max(1);
+        let url = build_upstream_url(&provider.base_url, protocol, model, false);
+        let retries = max_retries_override.unwrap_or(config.max_upstream_retries);
+        let max_attempts = retries.saturating_add(1).max(1);
+        let timeout_ms = provider.timeout_ms.unwrap_or(config.upstream_timeout_ms);
+        let ua = provider.effective_user_agent(&config.upstream_user_agent);
         let _guard = self.gate.acquire(is_heavy, config).await;
 
         let mut req_payload = payload.clone();
-        if let Some(obj) = req_payload.as_object_mut() {
-            obj.insert("stream".to_string(), Value::Bool(false));
+        if !matches!(protocol, UpstreamProtocol::GeminiNative) {
+            if let Some(obj) = req_payload.as_object_mut() {
+                obj.insert("stream".to_string(), Value::Bool(false));
+            }
         }
 
         let mut last_err: Option<UpstreamBridgeError> = None;
@@ -376,14 +569,12 @@ impl UpstreamClient {
             let mut builder = self
                 .http
                 .post(&url)
-                .timeout(Duration::from_millis(config.upstream_timeout_ms))
+                .timeout(Duration::from_millis(timeout_ms))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json")
                 .header("Accept-Encoding", "identity")
-                .header("User-Agent", &config.upstream_user_agent);
-            if !api_key.is_empty() {
-                builder = builder.header("Authorization", format!("Bearer {api_key}"));
-            }
+                .header("User-Agent", ua);
+            builder = apply_protocol_auth_headers(builder, protocol, provider.kind, &provider.api_key);
 
             match builder.json(&req_payload).send().await {
                 Ok(resp) => {
@@ -456,7 +647,7 @@ impl UpstreamClient {
                         status: 502,
                         is_rate_limit: cls.is_rate_limit,
                         retry_after: None,
-                        upstream_status: None,
+                        upstream_status: Some(0),
                         code: None,
                     };
                     if !cls.is_retryable || attempt == max_attempts {
@@ -480,29 +671,37 @@ impl UpstreamClient {
         }))
     }
 
-    pub async fn request_stream<F>(
+    #[allow(clippy::too_many_arguments)]
+    pub async fn request_protocol_stream<F>(
         &self,
         config: &BridgeConfig,
+        provider: &ProviderEntry,
+        protocol: UpstreamProtocol,
+        model: &str,
         payload: &Value,
-        api_key: &str,
         is_heavy: bool,
+        max_retries_override: Option<u32>,
         tx: mpsc::Sender<StreamCallbackEvent>,
         mut on_retry: F,
     ) where
         F: FnMut(bool) + Send,
     {
-        let url = format!("{}/v1/responses", config.upstream_base_url);
-        let max_attempts = config.max_upstream_retries.saturating_add(1).max(1);
+        let url = build_upstream_url(&provider.base_url, protocol, model, true);
+        let retries = max_retries_override.unwrap_or(config.max_upstream_retries);
+        let max_attempts = retries.saturating_add(1).max(1);
+        let timeout_ms = provider.timeout_ms.unwrap_or(config.upstream_timeout_ms);
+        let ua = provider.effective_user_agent(&config.upstream_user_agent);
         let _guard = self.gate.acquire(is_heavy, config).await;
 
         let mut req_payload = payload.clone();
-        if let Some(obj) = req_payload.as_object_mut() {
-            obj.insert("stream".to_string(), Value::Bool(true));
+        if !matches!(protocol, UpstreamProtocol::GeminiNative) {
+            if let Some(obj) = req_payload.as_object_mut() {
+                obj.insert("stream".to_string(), Value::Bool(true));
+            }
         }
 
         let mut last_err: Option<UpstreamBridgeError> = None;
-
-        let chunk_timeout = Duration::from_millis(config.upstream_timeout_ms.max(15_000));
+        let chunk_timeout = Duration::from_millis(timeout_ms.max(15_000));
 
         for attempt in 1..=max_attempts {
             let mut builder = self
@@ -512,10 +711,8 @@ impl UpstreamClient {
                 .header("Accept", "text/event-stream")
                 .header("Accept-Encoding", "identity")
                 .header("Connection", "close")
-                .header("User-Agent", &config.upstream_user_agent);
-            if !api_key.is_empty() {
-                builder = builder.header("Authorization", format!("Bearer {api_key}"));
-            }
+                .header("User-Agent", ua);
+            builder = apply_protocol_auth_headers(builder, protocol, provider.kind, &provider.api_key);
 
             let mut committed = false;
             let send_fut = tokio::time::timeout(chunk_timeout, builder.json(&req_payload).send());
@@ -526,7 +723,7 @@ impl UpstreamClient {
                         status: 504,
                         is_rate_limit: false,
                         retry_after: None,
-                        upstream_status: None,
+                        upstream_status: Some(504),
                         code: None,
                     };
                     if attempt == max_attempts {
@@ -591,7 +788,7 @@ impl UpstreamClient {
                                     status: 504,
                                     is_rate_limit: false,
                                     retry_after: None,
-                                    upstream_status: None,
+                                    upstream_status: Some(504),
                                     code: None,
                                 };
                                 if committed {
@@ -611,19 +808,8 @@ impl UpstreamClient {
                                     if pre_commit_failure.is_some() {
                                         continue;
                                     }
-                                    if frame.done {
+                                    if is_terminal_sse_frame(protocol, &frame) {
                                         terminal_event_seen = true;
-                                    } else if let Some(ref dobj) = frame.data_obj {
-                                        let typ = dobj.get("type").and_then(Value::as_str).unwrap_or("");
-                                        if matches!(
-                                            typ,
-                                            "response.completed"
-                                                | "response.incomplete"
-                                                | "response.failed"
-                                                | "message_stop"
-                                        ) {
-                                            terminal_event_seen = true;
-                                        }
                                     }
 
                                     if !committed {
@@ -637,7 +823,8 @@ impl UpstreamClient {
                                             continue;
                                         }
                                         if let Some(ref dobj) = frame.data_obj {
-                                            if let Some((code, msg)) = extract_sse_error_details(dobj) {
+                                            if let Some((code, msg)) = extract_sse_error_details(dobj)
+                                            {
                                                 let cls = classify_upstream_failure(
                                                     None,
                                                     &msg,
@@ -649,20 +836,17 @@ impl UpstreamClient {
                                                     status: cls.mapped_status,
                                                     is_rate_limit: cls.is_rate_limit,
                                                     retry_after: ra,
-                                                    upstream_status: Some(if cls.is_rate_limit { 429 } else { 502 }),
+                                                    upstream_status: Some(if cls.is_rate_limit {
+                                                        429
+                                                    } else {
+                                                        502
+                                                    }),
                                                     code: Some(code),
                                                 });
                                                 break;
                                             }
                                         }
-                                        let evt_type = frame
-                                            .data_obj
-                                            .as_ref()
-                                            .and_then(|d| d.get("type"))
-                                            .and_then(Value::as_str)
-                                            .or(frame.event_name.as_deref())
-                                            .unwrap_or("");
-                                        if is_stream_commit_event(evt_type) {
+                                        if is_stream_commit_frame(protocol, &frame) {
                                             committed = true;
                                             let _ = tx.send(StreamCallbackEvent::Commit).await;
                                             for pf in primed.drain(..) {
@@ -682,7 +866,6 @@ impl UpstreamClient {
                                 }
                             }
                             Err(e) => {
-                                // Ignore benign socket teardown EOF/decode glitches once terminal completion frame arrived
                                 if terminal_event_seen {
                                     break;
                                 }
@@ -693,7 +876,7 @@ impl UpstreamClient {
                                     status: 502,
                                     is_rate_limit: cls.is_rate_limit,
                                     retry_after: None,
-                                    upstream_status: None,
+                                    upstream_status: Some(502),
                                     code: None,
                                 };
                                 if committed {
@@ -768,7 +951,7 @@ impl UpstreamClient {
                         status: 502,
                         is_rate_limit: cls.is_rate_limit,
                         retry_after: None,
-                        upstream_status: None,
+                        upstream_status: Some(0),
                         code: None,
                     };
                     if !cls.is_retryable || attempt == max_attempts {
@@ -797,12 +980,106 @@ impl UpstreamClient {
             .await;
     }
 
-    pub async fn probe_models(&self, config: &BridgeConfig, api_key: &str) -> Vec<Value> {
+    /// Backwards-compatible helper for OpenAI Responses JSON requests.
+    pub async fn request_json<F>(
+        &self,
+        config: &BridgeConfig,
+        payload: &Value,
+        api_key: &str,
+        is_heavy: bool,
+        on_retry: F,
+    ) -> Result<Value, UpstreamBridgeError>
+    where
+        F: FnMut(bool),
+    {
+        let temp_provider = ProviderEntry {
+            id: "legacy".into(),
+            name: "Legacy".into(),
+            kind: ProviderKind::NewApi,
+            protocol: UpstreamProtocol::OpenAiResponses,
+            base_url: config.upstream_base_url.clone(),
+            api_key: api_key.to_string(),
+            enabled: true,
+            priority: 1,
+            user_agent: Some(config.upstream_user_agent.clone()),
+            models: config.models.clone(),
+            available_models: vec![],
+            cooldown_secs: 60,
+            timeout_ms: None,
+        };
+        let model = payload
+            .get("model")
+            .and_then(Value::as_str)
+            .unwrap_or(&config.models.default);
+        self.request_protocol_json(
+            config,
+            &temp_provider,
+            UpstreamProtocol::OpenAiResponses,
+            model,
+            payload,
+            is_heavy,
+            None,
+            on_retry,
+        )
+        .await
+    }
+
+    /// Backwards-compatible helper for OpenAI Responses SSE streaming requests.
+    pub async fn request_stream<F>(
+        &self,
+        config: &BridgeConfig,
+        payload: &Value,
+        api_key: &str,
+        is_heavy: bool,
+        tx: mpsc::Sender<StreamCallbackEvent>,
+        on_retry: F,
+    ) where
+        F: FnMut(bool) + Send,
+    {
+        let temp_provider = ProviderEntry {
+            id: "legacy".into(),
+            name: "Legacy".into(),
+            kind: ProviderKind::NewApi,
+            protocol: UpstreamProtocol::OpenAiResponses,
+            base_url: config.upstream_base_url.clone(),
+            api_key: api_key.to_string(),
+            enabled: true,
+            priority: 1,
+            user_agent: Some(config.upstream_user_agent.clone()),
+            models: config.models.clone(),
+            available_models: vec![],
+            cooldown_secs: 60,
+            timeout_ms: None,
+        };
+        let model = payload
+            .get("model")
+            .and_then(Value::as_str)
+            .unwrap_or(&config.models.default);
+        self.request_protocol_stream(
+            config,
+            &temp_provider,
+            UpstreamProtocol::OpenAiResponses,
+            model,
+            payload,
+            is_heavy,
+            None,
+            tx,
+            on_retry,
+        )
+        .await
+    }
+
+    /// Protocol-aware live model probe across Gemini Native, OpenAI Chat, OpenAI Responses, and Anthropic!
+    pub async fn probe_provider_models(
+        &self,
+        provider: &ProviderEntry,
+        config: &BridgeConfig,
+    ) -> Vec<Value> {
         let mut targets = Vec::new();
         for m in [
-            &config.models.opus,
-            &config.models.sonnet,
-            &config.models.haiku,
+            &provider.models.opus,
+            &provider.models.sonnet,
+            &provider.models.haiku,
         ] {
             if !m.is_empty() && !targets.contains(m) {
                 targets.push(m.clone());
@@ -812,27 +1089,50 @@ impl UpstreamClient {
         let mut futs = Vec::new();
         for model_id in targets {
             let http = self.http.clone();
-            let url = format!("{}/v1/responses", config.upstream_base_url);
-            let ua = config.upstream_user_agent.clone();
-            let key = api_key.to_string();
+            let proto = resolve_effective_protocol(provider, &model_id);
+            let url = build_upstream_url(&provider.base_url, proto, &model_id, false);
+            let ua = provider
+                .effective_user_agent(&config.upstream_user_agent)
+                .to_string();
+            let key = provider.api_key.clone();
+            let kind = provider.kind;
+            let prov_name = provider.name.clone();
             futs.push(tokio::spawn(async move {
                 let t0 = Instant::now();
                 let mut builder = http
                     .post(&url)
-                    .timeout(Duration::from_secs(15))
+                    .timeout(Duration::from_secs(18))
                     .header("Content-Type", "application/json")
                     .header("User-Agent", &ua);
-                if !key.is_empty() {
-                    builder = builder.header("Authorization", format!("Bearer {key}"));
-                }
-                let body = json!({
-                    "model": model_id,
-                    "store": false,
-                    "stream": false,
-                    "max_output_tokens": 32,
-                    "reasoning": { "effort": "low" },
-                    "input": [{ "role": "user", "content": [{ "type": "input_text", "text": "OK" }] }]
-                });
+                builder = apply_protocol_auth_headers(builder, proto, kind, &key);
+
+                let body = match proto {
+                    UpstreamProtocol::GeminiNative => json!({
+                        "contents": [{ "role": "user", "parts": [{ "text": "Reply OK" }] }],
+                        "generationConfig": { "maxOutputTokens": 16 }
+                    }),
+                    UpstreamProtocol::OpenAiChat => json!({
+                        "model": model_id,
+                        "stream": false,
+                        "max_tokens": 16,
+                        "messages": [{ "role": "user", "content": "Reply OK" }]
+                    }),
+                    UpstreamProtocol::AnthropicMessages => json!({
+                        "model": model_id,
+                        "stream": false,
+                        "max_tokens": 16,
+                        "messages": [{ "role": "user", "content": "Reply OK" }]
+                    }),
+                    UpstreamProtocol::OpenAiResponses | UpstreamProtocol::Auto => json!({
+                        "model": model_id,
+                        "store": false,
+                        "stream": false,
+                        "max_output_tokens": 32,
+                        "reasoning": { "effort": "low" },
+                        "input": [{ "role": "user", "content": [{ "type": "input_text", "text": "OK" }] }]
+                    }),
+                };
+
                 match builder.json(&body).send().await {
                     Ok(resp) => {
                         let status = resp.status().as_u16();
@@ -852,7 +1152,9 @@ impl UpstreamClient {
                                 .unwrap_or_else(|| text.chars().take(180).collect())
                         };
                         json!({
+                            "provider": prov_name,
                             "model": model_id,
+                            "protocol": proto.as_str(),
                             "ok": ok,
                             "status": status,
                             "latencyMs": t0.elapsed().as_millis() as u64,
@@ -860,7 +1162,9 @@ impl UpstreamClient {
                         })
                     }
                     Err(e) => json!({
+                        "provider": prov_name,
                         "model": model_id,
+                        "protocol": proto.as_str(),
                         "ok": false,
                         "status": 0,
                         "latencyMs": t0.elapsed().as_millis() as u64,
@@ -933,20 +1237,29 @@ mod tests {
             axum::serve(listener, app).await.unwrap();
         });
 
-        let mut cfg = BridgeConfig::default();
-        cfg.upstream_base_url = format!("http://{addr}");
-        cfg.max_upstream_retries = 3;
-        cfg.retry_base_delay_ms = 20;
-        cfg.retry_max_delay_ms = 50;
+        let cfg = BridgeConfig {
+            upstream_base_url: format!("http://{addr}"),
+            max_upstream_retries: 3,
+            retry_base_delay_ms: 20,
+            retry_max_delay_ms: 50,
+            ..BridgeConfig::default()
+        };
 
         let client = UpstreamClient::new();
         let (tx, mut rx) = mpsc::channel(32);
         let retries = Arc::new(AtomicUsize::new(0));
         let retries_c = retries.clone();
         client
-            .request_stream(&cfg, &json!({ "model": "gpt-6.1-sol" }), "sk-test", false, tx, move |_| {
-                retries_c.fetch_add(1, Ordering::SeqCst);
-            })
+            .request_stream(
+                &cfg,
+                &json!({ "model": "gpt-6.1-sol" }),
+                "sk-test",
+                false,
+                tx,
+                move |_| {
+                    retries_c.fetch_add(1, Ordering::SeqCst);
+                },
+            )
             .await;
 
         let mut saw_commit = false;
@@ -972,6 +1285,26 @@ mod tests {
     }
 
     #[test]
+    fn builds_correct_urls_for_all_protocols() {
+        assert_eq!(
+            build_upstream_url("https://agentrouter.org", UpstreamProtocol::GeminiNative, "gemini-4-neon", false),
+            "https://agentrouter.org/v1beta/models/gemini-4-neon:generateContent"
+        );
+        assert_eq!(
+            build_upstream_url("https://agentrouter.org", UpstreamProtocol::GeminiNative, "gemini-4-neon", true),
+            "https://agentrouter.org/v1beta/models/gemini-4-neon:streamGenerateContent?alt=sse"
+        );
+        assert_eq!(
+            build_upstream_url("https://agentrouter.org", UpstreamProtocol::OpenAiChat, "deepseek-v4.1-flash", false),
+            "https://agentrouter.org/v1/chat/completions"
+        );
+        assert_eq!(
+            build_upstream_url("https://openrouter.ai/api/v1", UpstreamProtocol::OpenAiChat, "x", false),
+            "https://openrouter.ai/api/v1/chat/completions"
+        );
+    }
+
+    #[test]
     fn classifies_stream_decode_error_as_retryable() {
         let cls = classify_upstream_failure(
             Some(502),
@@ -986,7 +1319,6 @@ mod tests {
     fn decodes_split_multibyte_utf8_chunks_without_replacement() {
         let arabic = "مرحبا بالعالم 🚀";
         let raw = arabic.as_bytes();
-        // Split right inside multi-byte Arabic and emoji sequences
         let mut pending = Vec::new();
         let mut reconstructed = String::new();
         reconstructed.push_str(&decode_utf8_chunk(&mut pending, &raw[..3]));

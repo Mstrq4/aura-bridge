@@ -35,9 +35,9 @@ Download the latest signed desktop installers, packages, and portable builds dir
 | **Windows** | `x86_64` (64-bit) | Portable Executable | [**Download `AuraBridge-windows-x86_64-portable.exe`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge-windows-x86_64-portable.exe) |
 | **Windows** | `x86` (`i686` 32-bit) | Visual Setup Wizard & Portable | [**Download `AuraBridge-Setup-windows-x86.exe`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge-Setup-windows-x86.exe) |
 | **Windows** | `ARM64` (`aarch64`) | Visual Setup Wizard (ARM64) | [**Download `AuraBridge-Setup-windows-arm64.exe`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge-Setup-windows-arm64.exe) |
-| **macOS** | Apple Silicon (`M1–M4` / `aarch64`) | Signed `.dmg` Bundle | [**Download `AuraBridge_2.1.0_aarch64.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.1.0_aarch64.dmg) |
-| **macOS** | Intel (`x86_64`) | Signed `.dmg` Bundle | [**Download `AuraBridge_2.1.0_x64.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.1.0_x64.dmg) |
-| **macOS** | Universal (`Silicon + Intel`) | Signed Universal `.dmg` | [**Download `AuraBridge_2.1.0_universal.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.1.0_universal.dmg) |
+| **macOS** | Apple Silicon (`M1–M4` / `aarch64`) | Signed `.dmg` Bundle | [**Download `AuraBridge_2.2.0_aarch64.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.2.0_aarch64.dmg) |
+| **macOS** | Intel (`x86_64`) | Signed `.dmg` Bundle | [**Download `AuraBridge_2.2.0_x64.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.2.0_x64.dmg) |
+| **macOS** | Universal (`Silicon + Intel`) | Signed Universal `.dmg` | [**Download `AuraBridge_2.2.0_universal.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.2.0_universal.dmg) |
 | **Linux** | `x86_64` (`amd64`) | `.AppImage` / `.deb` / `.rpm` / Portable | [**Download Linux x64 via Releases**](https://github.com/Mstrq4/aura-bridge/releases/latest) |
 | **Linux** | `ARM64` (`aarch64`) | `.AppImage` / `.deb` / `.rpm` / Portable | [**Download Linux ARM64 via Releases**](https://github.com/Mstrq4/aura-bridge/releases/latest) |
 

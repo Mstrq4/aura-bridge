@@ -35,9 +35,9 @@
 | **ويندوز (Windows)** | `x86_64` (64-بت) | نسخة محمولة بدون تثبيت | [**تحميل `AuraBridge-windows-x86_64-portable.exe`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge-windows-x86_64-portable.exe) |
 | **ويندوز (Windows)** | `x86` (`i686` 32-بت) | معالج التثبيت البصري (32-بت) | [**تحميل `AuraBridge-Setup-windows-x86.exe`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge-Setup-windows-x86.exe) |
 | **ويندوز (Windows)** | `ARM64` (`aarch64`) | معالج التثبيت البصري ARM64 | [**تحميل `AuraBridge-Setup-windows-arm64.exe`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge-Setup-windows-arm64.exe) |
-| **ماك (macOS)** | Apple Silicon (`M1–M4`) | حزمة `.dmg` موقّعة | [**تحميل `AuraBridge_2.1.0_aarch64.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.1.0_aarch64.dmg) |
-| **ماك (macOS)** | Intel (`x86_64`) | حزمة `.dmg` موقّعة | [**تحميل `AuraBridge_2.1.0_x64.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.1.0_x64.dmg) |
-| **ماك (macOS)** | الحزمة الشاملة (`Universal`) | ملف `.dmg` موحّد (Silicon + Intel) | [**تحميل `AuraBridge_2.1.0_universal.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.1.0_universal.dmg) |
+| **ماك (macOS)** | Apple Silicon (`M1–M4`) | حزمة `.dmg` موقّعة | [**تحميل `AuraBridge_2.2.0_aarch64.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.2.0_aarch64.dmg) |
+| **ماك (macOS)** | Intel (`x86_64`) | حزمة `.dmg` موقّعة | [**تحميل `AuraBridge_2.2.0_x64.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.2.0_x64.dmg) |
+| **ماك (macOS)** | الحزمة الشاملة (`Universal`) | ملف `.dmg` موحّد (Silicon + Intel) | [**تحميل `AuraBridge_2.2.0_universal.dmg`**](https://github.com/Mstrq4/aura-bridge/releases/latest/download/AuraBridge_2.2.0_universal.dmg) |
 | **لينكس (Linux)** | `x86_64` (`amd64`) | `.AppImage` / `.deb` / `.rpm` / محمول | [**تنزيل Linux x64 من GitHub Releases**](https://github.com/Mstrq4/aura-bridge/releases/latest) |
 | **لينكس (Linux)** | `ARM64` (`aarch64`) | `.AppImage` / `.deb` / `.rpm` / محمول | [**تنزيل Linux ARM64 من GitHub Releases**](https://github.com/Mstrq4/aura-bridge/releases/latest) |
 

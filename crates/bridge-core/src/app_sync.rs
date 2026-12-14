@@ -48,14 +48,49 @@ pub fn deepseek_harness_patch_path() -> PathBuf {
         .join("cordis.patch.yml")
 }
 
+pub fn gemini_cli_dir() -> PathBuf {
+    user_home_dir().join(".gemini")
+}
+
+pub fn gemini_cli_env_path() -> PathBuf {
+    gemini_cli_dir().join(".env")
+}
+
+pub fn gemini_cli_settings_path() -> PathBuf {
+    gemini_cli_dir().join("settings.json")
+}
+
+/// Returns the LOCAL bridge access key for connected applications.
+/// NEVER exposes any real upstream provider API key to third-party app config files!
+fn local_app_key(config: &BridgeConfig) -> &str {
+    let k = config.local_bridge_key.trim();
+    if k.is_empty() {
+        "ab-local-aurabridge"
+    } else {
+        k
+    }
+}
+
 pub fn get_app_status(config: &BridgeConfig) -> Value {
+    let local_key = local_app_key(config);
+    let port_str = config.port.to_string();
+
     let claude_3p_dir = claude_desktop_config_dir();
     let desktop_installed = claude_3p_dir.exists();
     let mut desktop_applied = false;
+    let mut desktop_uses_local_key = false;
     let meta_path = claude_3p_dir.join("_meta.json");
     if let Ok(raw) = fs::read_to_string(&meta_path) {
         if let Ok(meta) = serde_json::from_str::<Value>(&raw) {
             desktop_applied = meta.get("appliedId").and_then(Value::as_str) == Some(GATEWAY_ID);
+        }
+    }
+    if let Ok(raw) = fs::read_to_string(claude_3p_dir.join(format!("{GATEWAY_ID}.json"))) {
+        if let Ok(gw) = serde_json::from_str::<Value>(&raw) {
+            desktop_uses_local_key = gw
+                .get("inferenceGatewayApiKey")
+                .and_then(Value::as_str)
+                .is_some_and(|k| k == local_key || k.starts_with("ab-local-"));
         }
     }
 
@@ -63,9 +98,9 @@ pub fn get_app_status(config: &BridgeConfig) -> Value {
     let cli_installed = cli_path.exists();
     let mut cli_applied = false;
     let mut cli_capabilities_ready = false;
+    let mut cli_uses_local_key = false;
     if let Ok(raw) = fs::read_to_string(&cli_path) {
         if let Ok(s) = serde_json::from_str::<Value>(&raw) {
-            let port_str = config.port.to_string();
             cli_applied = s
                 .get("env")
                 .and_then(|e| e.get("ANTHROPIC_BASE_URL"))
@@ -78,6 +113,11 @@ pub fn get_app_status(config: &BridgeConfig) -> Value {
                 && s.get("env")
                     .and_then(|e| e.get("CLAUDE_CODE_MODEL_CAPABILITIES"))
                     .is_some();
+            cli_uses_local_key = s
+                .get("env")
+                .and_then(|e| e.get("ANTHROPIC_AUTH_TOKEN"))
+                .and_then(Value::as_str)
+                .is_some_and(|k| k == local_key || k.starts_with("ab-local-"));
         }
     }
 
@@ -85,23 +125,45 @@ pub fn get_app_status(config: &BridgeConfig) -> Value {
     let dsh_installed = dsh_path.exists();
     let mut dsh_applied = false;
     let mut dsh_multimodal_ready = false;
+    let mut dsh_uses_local_key = false;
     if let Ok(text) = fs::read_to_string(&dsh_path) {
         dsh_applied =
             text.contains(&format!("127.0.0.1:{}", config.port)) && text.contains("openai-responses");
         dsh_multimodal_ready = text.contains("- image") && text.contains("reasoningEfforts:");
+        dsh_uses_local_key = text.contains(local_key) || text.contains("ab-local-");
+    }
+
+    let gemini_dir = gemini_cli_dir();
+    let gemini_installed = gemini_dir.exists();
+    let mut gemini_applied = false;
+    let mut gemini_uses_local_key = false;
+    if let Ok(env_raw) = fs::read_to_string(gemini_cli_env_path()) {
+        gemini_applied = env_raw.contains("GOOGLE_GEMINI_BASE_URL") && env_raw.contains(&port_str);
+        gemini_uses_local_key = env_raw.contains(local_key) || env_raw.contains("ab-local-");
     }
 
     json!({
-        "claudeDesktop": { "installed": desktop_installed, "applied": desktop_applied },
+        "claudeDesktop": {
+            "installed": desktop_installed,
+            "applied": desktop_applied,
+            "usesLocalKey": desktop_uses_local_key
+        },
         "claudeCode": {
             "installed": cli_installed,
             "applied": cli_applied,
-            "capabilitiesReady": cli_capabilities_ready
+            "capabilitiesReady": cli_capabilities_ready,
+            "usesLocalKey": cli_uses_local_key
         },
         "deepseekHarness": {
             "installed": dsh_installed,
             "applied": dsh_applied,
-            "multimodalReady": dsh_multimodal_ready
+            "multimodalReady": dsh_multimodal_ready,
+            "usesLocalKey": dsh_uses_local_key
+        },
+        "geminiCli": {
+            "installed": gemini_installed,
+            "applied": gemini_applied,
+            "usesLocalKey": gemini_uses_local_key
         },
         "bridgeUrl": format!("http://{}:{}", config.host, config.port),
         "models": config.models,
@@ -114,11 +176,7 @@ pub fn apply_claude_desktop(config: &BridgeConfig) -> Result<String, (u16, Strin
         return Err((404, "Claude-3p configLibrary not found".to_string()));
     }
     let gateway_path = dir.join(format!("{GATEWAY_ID}.json"));
-    let api_key = if config.upstream_api_key.is_empty() {
-        "sk-bridge-local"
-    } else {
-        config.upstream_api_key.as_str()
-    };
+    let api_key = local_app_key(config);
     let payload = json!({
         "inferenceGatewayBaseUrl": format!("http://{}:{}", config.host, config.port),
         "inferenceGatewayManagedClaudeCode": true,
@@ -155,7 +213,7 @@ pub fn apply_claude_desktop(config: &BridgeConfig) -> Result<String, (u16, Strin
         .is_some_and(|arr| arr.iter().any(|e| e.get("id").and_then(Value::as_str) == Some(GATEWAY_ID)));
     if !has_entry {
         if let Some(arr) = meta["entries"].as_array_mut() {
-            arr.push(json!({ "id": GATEWAY_ID, "name": "Claude Switch Pro Bridge" }));
+            arr.push(json!({ "id": GATEWAY_ID, "name": "AuraBridge Local Gateway" }));
         }
     }
     fs::write(
@@ -164,7 +222,7 @@ pub fn apply_claude_desktop(config: &BridgeConfig) -> Result<String, (u16, Strin
     )
     .map_err(|e| (500, e.to_string()))?;
 
-    Ok("Applied directly to Claude Desktop".to_string())
+    Ok("Applied to Claude Desktop using isolated Local Bridge Key (upstream keys protected)".to_string())
 }
 
 pub fn apply_claude_code(config: &BridgeConfig) -> Result<String, (u16, String)> {
@@ -193,14 +251,12 @@ pub fn apply_claude_code(config: &BridgeConfig) -> Result<String, (u16, String)>
             "ANTHROPIC_BASE_URL".to_string(),
             json!(format!("http://{}:{}", config.host, config.port)),
         );
-        if !config.upstream_api_key.is_empty()
-            && config.upstream_api_key != "replace-with-your-api-key"
-        {
-            env.insert(
-                "ANTHROPIC_AUTH_TOKEN".to_string(),
-                json!(config.upstream_api_key),
-            );
-        }
+        // Always inject the generated LOCAL bridge key — never leak real upstream keys!
+        env.insert(
+            "ANTHROPIC_AUTH_TOKEN".to_string(),
+            json!(local_app_key(config)),
+        );
+        env.remove("ANTHROPIC_API_KEY");
         env.insert("ANTHROPIC_MODEL".to_string(), json!(config.models.opus));
         env.insert(
             "ANTHROPIC_DEFAULT_OPUS_MODEL".to_string(),
@@ -264,7 +320,7 @@ pub fn apply_claude_code(config: &BridgeConfig) -> Result<String, (u16, String)>
     )
     .map_err(|e| (500, e.to_string()))?;
 
-    Ok("Applied full capabilities & settings to Claude Code CLI".to_string())
+    Ok("Applied to Claude Code CLI using isolated Local Bridge Key (upstream keys protected)".to_string())
 }
 
 fn build_dsh_provider_block(config: &BridgeConfig) -> Vec<String> {
@@ -287,13 +343,15 @@ fn build_dsh_provider_block(config: &BridgeConfig) -> Vec<String> {
         }
     }
 
+    let local_key = local_app_key(config);
+
     let mut lines = vec![
         "- id: llm-pi-ai".to_string(),
         "  name: \"@deepseek-ai/dsh-llm-pi-ai\"".to_string(),
         "  config:".to_string(),
         "    providers:".to_string(),
         "      agentraoter:".to_string(),
-        "        apiKeyEnv: AGENTRAOTER_API_KEY".to_string(),
+        format!("        apiKey: \"{local_key}\""),
         "        api: openai-responses".to_string(),
         format!("        baseURL: http://{}:{}/v1", config.host, config.port),
         "        defaultContextWindow: 400000".to_string(),
@@ -388,7 +446,79 @@ pub fn apply_deepseek_harness(config: &BridgeConfig) -> Result<String, (u16, Str
         return Err((404, "DeepSeek Harness cordis.patch.yml not found".to_string()));
     }
     apply_dsh_patch_file(&patch_path, config).map_err(|e| (500, e.to_string()))?;
-    Ok("Applied multimodal vision, reasoningEfforts, and Responses API to DeepSeek Harness".to_string())
+    Ok("Applied to DeepSeek Harness using isolated Local Bridge Key & Gemini/Responses bridge".to_string())
+}
+
+/// Syncs Google Gemini CLI (`~/.gemini/.env` and `~/.gemini/settings.json`) to route through
+/// AuraBridge using the auto-generated local bridge key (never exposing upstream keys).
+pub fn apply_gemini_cli_to_dir(dir: &Path, config: &BridgeConfig) -> Result<String, (u16, String)> {
+    fs::create_dir_all(dir).map_err(|e| (500, e.to_string()))?;
+    let env_path = dir.join(".env");
+    let existing = fs::read_to_string(&env_path).unwrap_or_default();
+
+    let base_url = format!("http://{}:{}", config.host, config.port);
+    let local_key = local_app_key(config);
+    let model = &config.models.opus;
+
+    let mut updates = std::collections::BTreeMap::new();
+    updates.insert("GOOGLE_GEMINI_BASE_URL".to_string(), base_url);
+    updates.insert("GEMINI_API_KEY".to_string(), local_key.to_string());
+    if !model.is_empty() {
+        updates.insert("GEMINI_MODEL".to_string(), model.clone());
+    }
+
+    let mut lines = Vec::new();
+    for line in existing.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            lines.push(line.to_string());
+            continue;
+        }
+        if let Some((k, _)) = trimmed.split_once('=') {
+            let key = k.trim();
+            if let Some(v) = updates.remove(key) {
+                lines.push(format!("{key}={v}"));
+                continue;
+            }
+        }
+        lines.push(line.to_string());
+    }
+    for (k, v) in updates {
+        lines.push(format!("{k}={v}"));
+    }
+    let mut env_out = lines.join("\n");
+    if !env_out.ends_with('\n') {
+        env_out.push('\n');
+    }
+    fs::write(&env_path, env_out).map_err(|e| (500, e.to_string()))?;
+
+    // Merge ~/.gemini/settings.json non-destructively so auth uses API key
+    let settings_path = dir.join("settings.json");
+    let mut settings = fs::read_to_string(&settings_path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}));
+
+    if !settings.get("security").is_some_and(Value::is_object) {
+        settings["security"] = json!({});
+    }
+    if !settings["security"].get("auth").is_some_and(Value::is_object) {
+        settings["security"]["auth"] = json!({});
+    }
+    settings["security"]["auth"]["selectedType"] = json!("gemini-api-key");
+
+    fs::write(
+        &settings_path,
+        serde_json::to_string_pretty(&settings).map_err(|e| (500, e.to_string()))?,
+    )
+    .map_err(|e| (500, e.to_string()))?;
+
+    Ok("Applied to Gemini CLI (~/.gemini/.env & settings.json) using isolated Local Bridge Key".to_string())
+}
+
+pub fn apply_gemini_cli(config: &BridgeConfig) -> Result<String, (u16, String)> {
+    apply_gemini_cli_to_dir(&gemini_cli_dir(), config)
 }
 
 pub fn apply_all_detected(config: &BridgeConfig) -> Value {
@@ -403,10 +533,44 @@ pub fn apply_all_detected(config: &BridgeConfig) -> Value {
     } else {
         false
     };
+    let gemini = if gemini_cli_dir().exists() {
+        apply_gemini_cli(config).is_ok()
+    } else {
+        false
+    };
     json!({
         "claudeCode": cc,
         "deepseekHarness": dsh,
-        "claudeDesktop": desktop
+        "claudeDesktop": desktop,
+        "geminiCli": gemini
     })
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gemini_cli_sync_uses_local_key_and_never_leaks_upstream_key() {
+        let tmp = std::env::temp_dir().join(format!("aurabridge-gemini-test-{}", uuid::Uuid::new_v4()));
+        let mut cfg = BridgeConfig {
+            upstream_api_key: "sk-SUPER-SECRET-UPSTREAM-KEY-999999".to_string(),
+            local_bridge_key: "ab-local-isolatedkey1234567890abcdef".to_string(),
+            ..BridgeConfig::default()
+        };
+        cfg.models.opus = "gemini-4-neon".to_string();
+
+        let res = apply_gemini_cli_to_dir(&tmp, &cfg);
+        assert!(res.is_ok());
+
+        let env_txt = fs::read_to_string(tmp.join(".env")).unwrap();
+        assert!(env_txt.contains("GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:18787"));
+        assert!(env_txt.contains("GEMINI_API_KEY=ab-local-isolatedkey1234567890abcdef"));
+        assert!(env_txt.contains("GEMINI_MODEL=gemini-4-neon"));
+        assert!(!env_txt.contains("sk-SUPER-SECRET-UPSTREAM-KEY-999999"));
+
+        let settings_txt = fs::read_to_string(tmp.join("settings.json")).unwrap();
+        assert!(settings_txt.contains("gemini-api-key"));
+        let _ = fs::remove_dir_all(&tmp);
+    }
+}

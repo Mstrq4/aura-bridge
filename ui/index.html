@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>AuraBridge — Universal AI Responses Control Center</title>
+  <title>AuraBridge — Universal AI Bridge (Gemini • OpenAI • Anthropic)</title>
   <script>
     try {
       var t = localStorage.getItem("crb_theme") === "dark" ? "dark" : "light";
@@ -24,12 +24,12 @@
     <div class="spatial-shell">
       <!-- Desktop Sidebar Rail -->
       <aside class="sidebar-rail" aria-label="التنقل الرئيسي">
-        <div style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;flex-direction:column;gap:16px;">
           <div class="brand-lockup">
             <div class="brand-mini-orb" data-icon="aurabridgeLogo" style="background:transparent;box-shadow:none;width:36px;height:36px;" aria-hidden="true"></div>
             <div class="brand-titles">
               <div class="brand-title" data-t="appTitle">AuraBridge</div>
-              <div class="brand-subtitle" data-t="appSubtitle">مركز تحكم AuraBridge وجسر النماذج</div>
+              <div class="brand-subtitle" data-t="appSubtitle">جسر Gemini و OpenAI و Anthropic</div>
             </div>
           </div>
 
@@ -38,6 +38,22 @@
               <span data-icon="activity"></span>
               <span data-t="tabUsage">المؤشرات العامة</span>
             </button>
+            <button type="button" class="rail-btn" data-tab="tab-account">
+              <span data-icon="wallet"></span>
+              <span data-t="tabAccount">حساب المنصة والمفاتيح</span>
+            </button>
+            <button type="button" class="rail-btn" data-tab="tab-providers">
+              <span data-icon="layers"></span>
+              <span data-t="tabProviders">المزودون والتبديل</span>
+            </button>
+            <button type="button" class="rail-btn" data-tab="tab-optimizer">
+              <span data-icon="sliders"></span>
+              <span data-t="tabOptimizer">السياق والمفتاح المحلي</span>
+            </button>
+            <button type="button" class="rail-btn" data-tab="tab-apps">
+              <span data-icon="desktop"></span>
+              <span data-t="tabApps">التطبيقات المرتبطة</span>
+            </button>
             <button type="button" class="rail-btn" data-tab="tab-agents">
               <span data-icon="bot"></span>
               <span data-t="tabAgents">إحصائيات الوكلاء</span>
@@ -45,14 +61,6 @@
             <button type="button" class="rail-btn" data-tab="tab-logs">
               <span data-icon="terminal"></span>
               <span data-t="tabLogs">سجل الطلبات المباشر</span>
-            </button>
-            <button type="button" class="rail-btn" data-tab="tab-apps">
-              <span data-icon="desktop"></span>
-              <span data-t="tabApps">التطبيقات المرتبطة</span>
-            </button>
-            <button type="button" class="rail-btn" data-tab="tab-providers">
-              <span data-icon="database"></span>
-              <span data-t="tabProviders">المزود والنماذج</span>
             </button>
             <button type="button" class="rail-btn" data-tab="tab-shield">
               <span data-icon="shield"></span>
@@ -68,7 +76,7 @@
           </div>
 
           <div class="version-pill">
-            <span class="mono" id="app-version-pill">v2.1.0</span>
+            <span class="mono" id="app-version-pill">v2.2.0</span>
             <button type="button" id="btn-check-update" class="btn btn-sm" style="padding:3px 8px;font-size:0.72rem;" title="Check for Updates">
               <span data-icon="download"></span>
               <span data-t="btnCheckUpdate">تحديثات</span>
@@ -88,7 +96,7 @@
 
           <button type="button" id="btn-restart" class="btn btn-sm btn-primary" style="width:100%;">
             <span data-icon="refresh"></span>
-            <span data-t="btnRestart">إعادة تشغيل الجسر</span>
+            <span data-t="btnRestart">إعادة تحميل الجسر</span>
           </button>
         </div>
       </aside>
@@ -155,7 +163,9 @@
             </div>
           </div>
 
-          <!-- PAGE 1: OVERVIEW & MODEL USAGE -->
+          <!-- ================================================================
+               PAGE 1: OVERVIEW & MODEL USAGE
+               ================================================================ -->
           <section id="tab-usage" class="tab-pane active">
             <div class="hub-hero-card">
               <div class="orb-stage">
@@ -174,12 +184,13 @@
               </div>
 
               <div class="hub-hero-copy">
-                <h2 class="hub-hero-title" data-t="heroTitle">مركز جسر الاستجابات المتكامل</h2>
-                <p class="hub-hero-sub" data-t="heroSubtitle">تحويل فوري بدون فقدان بين Anthropic Messages و OpenAI Responses مع دعم الرؤية والملفات والتفكير حتى xhigh.</p>
+                <h2 class="hub-hero-title" data-t="heroTitle">جسر النماذج الشامل عالي التوافر</h2>
+                <p class="hub-hero-sub" data-t="heroSubtitle">ترجمة فورية بين Gemini Native و Anthropic Messages و OpenAI Responses/Chat مع تبديل تلقائي بين المزودين، مفتاح جسر محلي معزول، ومُحسّن السياق الذكي.</p>
                 <div class="hub-chips">
-                  <span class="chip chip-ok"><span data-icon="image"></span><span data-t="capImages">الصور واللقطات</span></span>
-                  <span class="chip chip-ok"><span data-icon="file"></span><span data-t="capPdf">ملفات PDF</span></span>
-                  <span class="chip chip-ok"><span data-icon="cpu"></span><span id="chip-effort">Effort: medium</span></span>
+                  <span class="chip chip-ok"><span data-icon="sparkles"></span><span>Gemini Native</span></span>
+                  <span class="chip chip-ok"><span data-icon="layers"></span><span id="chip-active-provider">Provider: —</span></span>
+                  <span class="chip chip-ok"><span data-icon="key"></span><span id="chip-local-auth">Local Key Active</span></span>
+                  <span class="chip"><span data-icon="cpu"></span><span id="chip-effort">Effort: medium</span></span>
                   <span class="chip"><span data-icon="shield"></span><span id="chip-uptime">Uptime: 0s</span></span>
                 </div>
               </div>
@@ -196,6 +207,44 @@
               </div>
             </div>
 
+            <!-- Live Platform Balance Strip (shown automatically when Platform Account is linked) -->
+            <div id="overview-balance-card" class="card" style="display:none;">
+              <div class="card-header">
+                <div>
+                  <strong class="card-title" data-t="overviewLivePlatformTitle">الرصيد الفعلي من المنصة (AgentRouter / New-API)</strong>
+                  <div class="brand-subtitle" id="overview-platform-meta">—</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" id="btn-overview-checkin" class="btn btn-sm">
+                    <span data-icon="sparkles"></span>
+                    <span data-t="btnDailyCheckin">تسجيل الدخول اليومي</span>
+                  </button>
+                  <button type="button" class="btn btn-sm" data-nav-jump="tab-account">
+                    <span data-icon="wallet"></span>
+                    <span data-t="btnManageAccount">إدارة الحساب والمفاتيح</span>
+                  </button>
+                </div>
+              </div>
+              <div class="balance-hero-strip">
+                <div class="info-box">
+                  <span class="info-key" data-t="lblCurrentBalance">الرصيد الحالي</span>
+                  <strong class="stat-value mono" style="font-size:1.55rem;color:var(--status-online);" id="ov-balance-usd">$0.00</strong>
+                </div>
+                <div class="info-box">
+                  <span class="info-key" data-t="lblConsumption">الاستهلاك الفعلي</span>
+                  <strong class="stat-value mono" style="font-size:1.55rem;" id="ov-used-usd">$0.00</strong>
+                </div>
+                <div class="info-box">
+                  <span class="info-key" data-t="lblPlatformReqs">طلبات المنصة</span>
+                  <strong class="stat-value mono" style="font-size:1.55rem;" id="ov-plat-reqs">0</strong>
+                </div>
+                <div class="info-box">
+                  <span class="info-key" data-t="lblDefaultGroup">المجموعة الافتراضية</span>
+                  <strong class="stat-value mono" style="font-size:1.35rem;color:var(--accent-secondary);" id="ov-plat-group">—</strong>
+                </div>
+              </div>
+            </div>
+
             <div class="bento-grid">
               <article class="card">
                 <div class="card-header">
@@ -203,7 +252,7 @@
                   <span class="card-icon" data-icon="zap"></span>
                 </div>
                 <div class="stat-value" id="stat-total-req">0</div>
-                <div class="stat-subtext" data-t="statTotalRequestsSub">طلبات مسجلة عبر الجسر</div>
+                <div class="stat-subtext" id="stat-failovers-sub">تبديل تلقائي: 0</div>
               </article>
 
               <article class="card">
@@ -217,16 +266,16 @@
 
               <article class="card">
                 <div class="card-header">
-                  <span class="card-title" data-t="statCachedTokens">الموفّر بالكاش</span>
-                  <span class="card-icon" data-icon="database" style="color:var(--status-online);"></span>
+                  <span class="card-title" data-t="statOptimizerSaved">الموفّر بالكاش والمحسّن</span>
+                  <span class="card-icon" data-icon="sliders" style="color:var(--status-online);"></span>
                 </div>
                 <div class="stat-value" id="stat-cached-tokens" style="color:var(--status-online);">0</div>
-                <div class="stat-subtext" id="stat-cache-percent">نسبة الكاش: 0%</div>
+                <div class="stat-subtext" id="stat-cache-percent">كاش: 0 • محسّن السياق: 0</div>
               </article>
 
               <article class="card">
                 <div class="card-header">
-                  <span class="card-title" data-t="statShieldSaves">عمليات إنقاذ الدرع</span>
+                  <span class="card-title" data-t="statShieldSaves">إنقاذ الدرع والتبديل</span>
                   <span class="card-icon" data-icon="shield" style="color:var(--accent-secondary);"></span>
                 </div>
                 <div class="stat-value" id="stat-shield-saves" style="color:var(--accent-secondary);">0</div>
@@ -250,7 +299,7 @@
                 <div class="model-head">
                   <div>
                     <span class="model-tier" data-t="tierOpus">Opus Tier (الرئيسي)</span>
-                    <strong class="model-name mono" id="model-name-opus">gpt-6.1-sol</strong>
+                    <strong class="model-name mono" id="model-name-opus">gemini-4-neon</strong>
                   </div>
                   <span class="chip" id="model-opus-reqs">0</span>
                 </div>
@@ -267,7 +316,7 @@
                 <div class="model-head">
                   <div>
                     <span class="model-tier" data-t="tierSonnet">Sonnet Tier (المتوازن)</span>
-                    <strong class="model-name mono" id="model-name-sonnet">gpt-6-astra</strong>
+                    <strong class="model-name mono" id="model-name-sonnet">gemini-4-carbon</strong>
                   </div>
                   <span class="chip" id="model-sonnet-reqs">0</span>
                 </div>
@@ -284,7 +333,7 @@
                 <div class="model-head">
                   <div>
                     <span class="model-tier" data-t="tierHaiku">Haiku Tier (الوكلاء والمهام الخفيفة)</span>
-                    <strong class="model-name mono" id="model-name-haiku">gpt-5.6-sol</strong>
+                    <strong class="model-name mono" id="model-name-haiku">deepseek-v4.1-flash</strong>
                   </div>
                   <span class="chip" id="model-haiku-reqs">0</span>
                 </div>
@@ -299,7 +348,738 @@
             </div>
           </section>
 
-          <!-- PAGE 2: PER-AGENT ANALYTICS -->
+          <!-- ================================================================
+               PAGE 2: AGENTROUTER / NEW-API ACCOUNT & KEYS MANAGEMENT
+               ================================================================ -->
+          <section id="tab-account" class="tab-pane">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title" data-t="sectionAccountTitle">ربط حساب المنصة (AgentRouter / New-API)</h2>
+                <p class="section-subtitle" data-t="sectionAccountSub">معرفة الرصيد والاستهلاك الحقيقي، مزامنة النماذج المتاحة، إنشاء وضبط مفاتيح API، وجدولة تسجيل الدخول اليومي</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="btn-platform-refresh-all" class="btn btn-sm">
+                  <span data-icon="refresh"></span>
+                  <span data-t="btnSyncPlatform">تحديث بيانات الحساب</span>
+                </button>
+                <button type="button" id="btn-platform-checkin" class="btn btn-sm btn-primary">
+                  <span data-icon="sparkles"></span>
+                  <span data-t="btnDailyCheckin">تسجيل الدخول اليومي الآن</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Account Balance Strip -->
+            <div class="balance-hero-strip">
+              <article class="card">
+                <div class="card-header">
+                  <span class="card-title" data-t="lblCurrentBalance">الرصيد الحالي</span>
+                  <span class="card-icon" data-icon="wallet" style="color:var(--status-online);"></span>
+                </div>
+                <div class="stat-value mono" id="plat-balance-usd" style="color:var(--status-online);">—</div>
+                <div class="stat-subtext" id="plat-user-label">غير مربوط بعد</div>
+              </article>
+              <article class="card">
+                <div class="card-header">
+                  <span class="card-title" data-t="lblConsumption">إجمالي الاستهلاك</span>
+                  <span class="card-icon" data-icon="activity"></span>
+                </div>
+                <div class="stat-value mono" id="plat-used-usd">—</div>
+                <div class="stat-subtext" id="plat-group-sub">المجموعة: —</div>
+              </article>
+              <article class="card">
+                <div class="card-header">
+                  <span class="card-title" data-t="lblPlatformReqs">عدد الطلبات بالمنصة</span>
+                  <span class="card-icon" data-icon="zap"></span>
+                </div>
+                <div class="stat-value mono" id="plat-reqs-count">—</div>
+                <div class="stat-subtext" id="plat-synced-sub">آخر مزامنة: —</div>
+              </article>
+              <article class="card">
+                <div class="card-header">
+                  <span class="card-title" data-t="lblDailyCheckinStatus">حالة الرصيد اليومي</span>
+                  <span class="card-icon" data-icon="sparkles" style="color:var(--accent-violet);"></span>
+                </div>
+                <div class="stat-value" style="font-size:1.05rem;" id="plat-checkin-status">—</div>
+                <div class="stat-subtext" id="plat-checkin-msg">فعّل التحديث اليومي التلقائي أدناه</div>
+              </article>
+            </div>
+
+            <!-- System Access Token Credentials Card -->
+            <div class="pair-grid">
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <strong class="card-title" data-t="platCredsTitle">إعدادات System Access Token</strong>
+                    <div class="brand-subtitle" data-t="platCredsSub">من لوحة المنصة → Security Settings → Generate Token</div>
+                  </div>
+                  <a id="link-platform-console" href="https://agentrouter.org/console/personal" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;">
+                    <span data-icon="externalLink"></span>
+                    <span data-t="btnOpenConsole">فتح لوحة المنصة</span>
+                  </a>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="plat-base-url" class="form-label" data-t="lblPlatformUrl">عنوان المنصة (Base URL)</label>
+                    <input type="text" id="plat-base-url" class="form-control mono" value="https://agentrouter.org">
+                  </div>
+                  <div class="form-group">
+                    <label for="plat-user-id" class="form-label" data-t="lblPlatformUserId">معرّف المستخدم (New-Api-User ID)</label>
+                    <input type="text" id="plat-user-id" class="form-control mono" placeholder="مثال: 12345">
+                  </div>
+                  <div class="form-group full-width">
+                    <label for="plat-sys-token" class="form-label" data-t="lblSystemToken">System Access Token (اتركه فارغاً للإبقاء على الحالي)</label>
+                    <div class="input-with-action">
+                      <input type="password" id="plat-sys-token" class="form-control mono" placeholder="System Access Token...">
+                      <button type="button" id="btn-toggle-sys-token" class="input-inline-btn" data-t="btnShow">إظهار</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="stack-col" style="gap:10px;">
+                  <label class="toggle-row">
+                    <div class="toggle-meta">
+                      <span class="toggle-title" data-t="lblAutoDailyCheckin">تسجيل دخول يومي تلقائي للرصيد (كل 24 ساعة)</span>
+                      <span class="toggle-desc" data-t="lblAutoDailyCheckinDesc">يستدعي API الرسمي /api/user/checkin و /api/user/self ويُنبّهك فوراً إن تطلب الموقع تحقق متصفح</span>
+                    </div>
+                    <input type="checkbox" id="plat-auto-checkin" class="switch-input" checked>
+                  </label>
+                  <label class="toggle-row">
+                    <div class="toggle-meta">
+                      <span class="toggle-title" data-t="lblAutoSyncModels">مزامنة النماذج المتاحة تلقائياً</span>
+                      <span class="toggle-desc" data-t="lblAutoSyncModelsDesc">جلب قائمة النماذج الحية مثل gemini-4-neon و deepseek-v4.1-flash وتحديث كتالوج الجسر</span>
+                    </div>
+                    <input type="checkbox" id="plat-auto-models" class="switch-input" checked>
+                  </label>
+                </div>
+
+                <button type="button" id="btn-save-platform" class="btn btn-primary" style="width:100%;">
+                  <span data-icon="check"></span>
+                  <span data-t="btnSavePlatform">حفظ واختبار ربط الحساب</span>
+                </button>
+              </article>
+
+              <!-- Live Available Models Discovery -->
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <strong class="card-title" data-t="platModelsTitle">النماذج المتاحة فعلياً في حسابك</strong>
+                    <div class="brand-subtitle" id="plat-models-count">انقر على أي نموذج لنسخ اسمه</div>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="btn-fetch-plat-models" class="btn btn-sm">
+                      <span data-icon="refresh"></span>
+                      <span data-t="btnRefreshModels">تحديث</span>
+                    </button>
+                    <button type="button" id="btn-auto-map-models" class="btn btn-sm btn-primary">
+                      <span data-icon="sparkles"></span>
+                      <span data-t="btnAutoMap">توزيع تلقائي للفئات</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="plat-models-list" class="model-pills">
+                  <div class="empty-state" style="width:100%;padding:20px;">
+                    <span data-t="platModelsEmpty">اربط System Access Token ثم اضغط «تحديث» لعرض النماذج المتاحة في حسابك مباشرة.</span>
+                  </div>
+                </div>
+
+                <div class="info-box" id="plat-suggested-box" style="display:none;">
+                  <div class="info-row">
+                    <span class="info-key">Opus (الرئيسي)</span>
+                    <span class="info-val mono" id="sug-opus">—</span>
+                  </div>
+                  <div class="info-row">
+                    <span class="info-key">Sonnet (المتوازن)</span>
+                    <span class="info-val mono" id="sug-sonnet">—</span>
+                  </div>
+                  <div class="info-row">
+                    <span class="info-key">Haiku (السريع)</span>
+                    <span class="info-val mono" id="sug-haiku">—</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <!-- Platform API Keys Manager (Create / Edit Models / Bind to Bridge / Delete) -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <strong class="card-title" data-t="platTokensTitle">إدارة مفاتيح API على المنصة وضبط نماذجها</strong>
+                  <div class="brand-subtitle" data-t="platTokensSub">إنشاء مفاتيح جديدة، تقييد/تحديث النماذج المسموحة لكل مفتاح، أو ربط أي مفتاح مباشرة بمزود الجسر</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" id="btn-refresh-plat-tokens" class="btn btn-sm">
+                    <span data-icon="refresh"></span>
+                    <span data-t="btnRefreshTokens">جلب المفاتيح</span>
+                  </button>
+                  <button type="button" id="btn-toggle-new-token-form" class="btn btn-sm btn-primary">
+                    <span data-icon="plus"></span>
+                    <span data-t="btnNewPlatformToken">إنشاء مفتاح جديد</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Create / Edit Token Inline Drawer -->
+              <div id="plat-token-form" class="info-box" style="display:none;gap:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong id="plat-token-form-title" data-t="lblCreateNewToken">إنشاء مفتاح API جديد على المنصة</strong>
+                  <button type="button" id="btn-cancel-token-form" class="btn btn-sm"><span data-icon="close"></span></button>
+                </div>
+                <input type="hidden" id="ptok-edit-id" value="">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="ptok-name" class="form-label" data-t="lblTokenName">اسم المفتاح</label>
+                    <input type="text" id="ptok-name" class="form-control" placeholder="AuraBridge-Gemini">
+                  </div>
+                  <div class="form-group">
+                    <label for="ptok-group" class="form-label" data-t="lblTokenGroup">المجموعة (Group)</label>
+                    <input type="text" id="ptok-group" class="form-control mono" placeholder="core">
+                  </div>
+                  <div class="form-group">
+                    <label for="ptok-quota" class="form-label" data-t="lblTokenQuota">الحد الأقصى للرصيد ($ USD)</label>
+                    <input type="number" id="ptok-quota" class="form-control mono" min="0" step="1" value="100">
+                  </div>
+                  <div class="form-group" style="justify-content:flex-end;">
+                    <label class="toggle-row" style="padding:8px 12px;">
+                      <span class="toggle-title" data-t="lblUnlimitedQuota">رصيد غير محدود (Unlimited)</span>
+                      <input type="checkbox" id="ptok-unlimited" class="switch-input" checked>
+                    </label>
+                  </div>
+                  <div class="form-group full-width">
+                    <label class="toggle-row" style="padding:8px 12px;">
+                      <span class="toggle-title" data-t="lblRestrictModels">تحديد نماذج معينة لهذا المفتاح (Model Limits)</span>
+                      <input type="checkbox" id="ptok-limit-enabled" class="switch-input">
+                    </label>
+                  </div>
+                  <div class="form-group full-width" id="ptok-models-picker-wrap" style="display:none;">
+                    <label class="form-label" data-t="lblPickAllowedModels">اختر النماذج المسموحة للمفتاح</label>
+                    <div id="ptok-models-checkboxes" class="checkbox-grid"></div>
+                    <input type="text" id="ptok-models-custom" class="form-control mono" placeholder="أو اكتب أسماء النماذج مفصولة بفاصلة: gemini-4-neon,gemini-4-carbon">
+                  </div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;gap:10px;">
+                  <button type="button" id="btn-submit-plat-token" class="btn btn-primary btn-sm">
+                    <span data-icon="check"></span>
+                    <span data-t="btnSavePlatformToken">حفظ المفتاح على المنصة</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th data-t="colTokenName">الاسم</th>
+                      <th data-t="colTokenKey">المفتاح</th>
+                      <th data-t="colTokenQuota">المتبقي / المستهلك</th>
+                      <th data-t="colTokenModels">النماذج المسموحة</th>
+                      <th data-t="colTokenActions">إجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody id="plat-tokens-tbody">
+                    <tr><td colspan="5" style="text-align:center;color:var(--text-muted);" data-t="platTokensEmpty">اضغط «جلب المفاتيح» لعرض مفاتيح حسابك.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <!-- Live Platform Billing Logs -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <strong class="card-title" data-t="platLogsTitle">سجل الاستهلاك الفعلي من المنصة (/api/log/self)</strong>
+                  <div class="brand-subtitle" data-t="platLogsSub">آخر 25 عملية محاسبة مسجلة مباشرة في حسابك</div>
+                </div>
+                <button type="button" id="btn-fetch-plat-logs" class="btn btn-sm">
+                  <span data-icon="refresh"></span>
+                  <span data-t="btnRefreshNow">تحديث البيانات</span>
+                </button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th data-t="colModel">النموذج</th>
+                      <th data-t="colTokenName">المفتاح</th>
+                      <th data-t="colInTokens">دخول</th>
+                      <th data-t="colOutTokens">خروج</th>
+                      <th data-t="colCostUsd">التكلفة ($)</th>
+                      <th data-t="colLatency">الزمن</th>
+                    </tr>
+                  </thead>
+                  <tbody id="plat-logs-tbody">
+                    <tr><td colspan="6" style="text-align:center;color:var(--text-muted);" data-t="platLogsEmpty">اضغط «تحديث البيانات» لجلب سجل الفوترة الفعلي من المنصة.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <!-- ================================================================
+               PAGE 3: MULTI-PROVIDER POOL & SEAMLESS FAILOVER
+               ================================================================ -->
+          <section id="tab-providers" class="tab-pane">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title" data-t="sectionProvidersTitle">تعدد المزودين والتبديل التلقائي (Failover Pool)</h2>
+                <p class="section-subtitle" data-t="sectionProvidersSub">اربط AgentRouter مع Google Gemini و OpenRouter و DeepSeek و OpenAI و Anthropic و Ollama للتبديل التلقائي بدون توقف</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="btn-reset-all-circuits" class="btn btn-sm">
+                  <span data-icon="refresh"></span>
+                  <span data-t="btnResetCircuits">إعادة تفعيل الجميع</span>
+                </button>
+                <button type="button" id="btn-new-provider-focus" class="btn btn-sm btn-primary">
+                  <span data-icon="plus"></span>
+                  <span data-t="btnAddProvider">إضافة مزود جديد</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Active Failover Chain List -->
+            <div id="providers-chain-list" class="provider-list"></div>
+
+            <!-- Add / Edit Provider Form with 1-Click Presets -->
+            <div class="rainbow-halo-box" id="provider-editor-box">
+              <div class="rainbow-halo-inner">
+                <div class="card-header" style="margin-bottom:14px;">
+                  <div>
+                    <strong class="card-title" id="provider-editor-title" data-t="editorAddProviderTitle">إضافة أو تعديل مزود في سلسلة التبديل</strong>
+                    <div class="brand-subtitle" data-t="editorPresetsHint">اختر قالباً جاهزاً لتعبئة العنوان والبروتوكول والنماذج تلقائياً:</div>
+                  </div>
+                  <button type="button" id="btn-clear-provider-form" class="btn btn-sm" data-t="btnNewBlank">نموذج جديد</button>
+                </div>
+
+                <div id="provider-presets-bar" class="preset-pills" style="margin-bottom:18px;"></div>
+
+                <input type="hidden" id="pe-id" value="">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="pe-name" class="form-label" data-t="lblProvName">اسم المزود</label>
+                    <input type="text" id="pe-name" class="form-control" placeholder="Google Gemini Backup">
+                  </div>
+                  <div class="form-group">
+                    <label for="pe-protocol" class="form-label" data-t="lblProvProtocol">بروتوكول الاتصال (Architecture)</label>
+                    <select id="pe-protocol" class="form-control">
+                      <option value="auto">auto — ذكي تلقائي (Gemini / Chat / Responses / Anthropic)</option>
+                      <option value="gemini-native">gemini-native — Google Gemini (/v1beta/models/...)</option>
+                      <option value="openai-chat">openai-chat — OpenAI Chat / DeepSeek / OpenRouter</option>
+                      <option value="openai-responses">openai-responses — OpenAI Responses (/v1/responses)</option>
+                      <option value="anthropic-messages">anthropic-messages — Anthropic Native (/v1/messages)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="pe-kind" class="form-label" data-t="lblProvKind">نوع المزود</label>
+                    <select id="pe-kind" class="form-control">
+                      <option value="new-api">AgentRouter / New-API</option>
+                      <option value="google-gemini">Google Gemini Official (AI Studio)</option>
+                      <option value="open-router">OpenRouter</option>
+                      <option value="deep-seek">DeepSeek Official</option>
+                      <option value="open-ai">OpenAI Official</option>
+                      <option value="anthropic">Anthropic Official</option>
+                      <option value="ollama">Ollama Local</option>
+                      <option value="custom">Custom Gateway</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="pe-priority" class="form-label" data-t="lblProvPriority">الأولوية (1 = الأعلى، 2 = احتياطي أول...)</label>
+                    <input type="number" id="pe-priority" class="form-control mono" min="1" max="99" value="2">
+                  </div>
+                  <div class="form-group">
+                    <label for="pe-url" class="form-label" data-t="lblUpstreamUrl">عنوان المزود (Base URL)</label>
+                    <input type="text" id="pe-url" class="form-control mono" placeholder="https://generativelanguage.googleapis.com">
+                  </div>
+                  <div class="form-group">
+                    <label for="pe-key" class="form-label" data-t="lblApiKey">مفتاح المزود السري (يُحفظ داخلياً ولا يُشارك مع التطبيقات)</label>
+                    <div class="input-with-action">
+                      <input type="password" id="pe-key" class="form-control mono" placeholder="AIza... / sk-...">
+                      <button id="btn-toggle-pe-key" type="button" class="input-inline-btn" data-t="btnShow">إظهار</button>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label for="pe-opus" class="form-label" data-t="lblOpusModel">نموذج فئة Opus (المهام الهندسية المعقدة)</label>
+                    <input type="text" id="pe-opus" class="form-control mono" value="gemini-4-neon">
+                  </div>
+                  <div class="form-group">
+                    <label for="pe-sonnet" class="form-label" data-t="lblSonnetModel">نموذج فئة Sonnet (المهام المتوازنة)</label>
+                    <input type="text" id="pe-sonnet" class="form-control mono" value="gemini-4-carbon">
+                  </div>
+                  <div class="form-group">
+                    <label for="pe-haiku" class="form-label" data-t="lblHaikuModel">نموذج فئة Haiku (الوكلاء والمهام الخفيفة)</label>
+                    <input type="text" id="pe-haiku" class="form-control mono" value="deepseek-v4.1-flash">
+                  </div>
+                  <div class="form-group">
+                    <label for="pe-cooldown" class="form-label" data-t="lblProvCooldown">مدة التهدئة عند التعطل (ثانية)</label>
+                    <input type="number" id="pe-cooldown" class="form-control mono" min="10" max="600" value="60">
+                  </div>
+                </div>
+
+                <div style="display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:18px;">
+                  <button type="button" id="btn-probe-inline" class="btn">
+                    <span data-icon="zap"></span>
+                    <span data-t="btnProbeModels">فحص النماذج حياً</span>
+                  </button>
+                  <button type="button" id="btn-save-provider-entry" class="btn btn-primary">
+                    <span data-icon="check"></span>
+                    <span data-t="btnSaveProviderEntry">حفظ المزود في سلسلة التبديل</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Global Reasoning Settings -->
+            <article class="card">
+              <div class="card-header">
+                <strong class="card-title" data-t="globalReasoningTitle">إعدادات التفكير العامة (Gemini ThinkingConfig + OpenAI Reasoning)</strong>
+                <span class="card-icon" data-icon="cpu"></span>
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="prov-reasoning" class="form-label" data-t="lblReasoningEffort">مستوى التفكير الافتراضي</label>
+                  <select id="prov-reasoning" class="form-control">
+                    <option value="xhigh">xhigh — أقصى عمق تحليلي (24k budget)</option>
+                    <option value="high">high — تفكير عميق (16k budget)</option>
+                    <option value="medium" selected>medium — متوازن وموصى به (8k budget)</option>
+                    <option value="low">low — سريع وأقل استهلاكاً (2k budget)</option>
+                    <option value="minimal">minimal — خفيف جداً (1k budget)</option>
+                    <option value="none">none — إيقاف التفكير</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="prov-summary" class="form-label" data-t="lblReasoningSummary">ملخص التفكير (Include Thoughts)</label>
+                  <select id="prov-summary" class="form-control">
+                    <option value="auto" selected>auto — عرض ملخص التفكير تلقائياً</option>
+                    <option value="detailed">detailed — ملخص تفصيلي</option>
+                    <option value="concise">concise — ملخص مختصر</option>
+                    <option value="none">none — بدون ملخص</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:flex-end;">
+                <button type="button" id="btn-save-reasoning" class="btn btn-primary btn-sm">
+                  <span data-icon="check"></span>
+                  <span data-t="btnSaveReasoning">حفظ إعدادات التفكير</span>
+                </button>
+              </div>
+            </article>
+          </section>
+
+          <!-- ================================================================
+               PAGE 4: CONTEXT OPTIMIZER & LOCAL BRIDGE KEY VAULT
+               ================================================================ -->
+          <section id="tab-optimizer" class="tab-pane">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title" data-t="sectionOptTitle">ضبط السياق وتقليل التوكن + خزنة المفتاح المحلي</h2>
+                <p class="section-subtitle" data-t="sectionOptSub">آليات ذكية لضغط السياق دون كسر الأدوات، مع مفتاح جسر محلي معزول يحمي مفاتيحك الحقيقية بالكامل</p>
+              </div>
+            </div>
+
+            <div class="pair-grid">
+              <!-- Local Bridge Key Vault -->
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <strong class="card-title" data-t="localVaultTitle">مفتاح الجسر المحلي المعزول (Local Bridge Key)</strong>
+                    <div class="brand-subtitle" data-t="localVaultSub">تتصل التطبيقات بهذا المفتاح فقط — مفاتيحك الحقيقية تبقى داخل الجسر ولا تُكتب في ملفات التطبيقات أبداً</div>
+                  </div>
+                  <span class="card-icon" data-icon="key" style="color:var(--accent-primary);"></span>
+                </div>
+
+                <label class="toggle-row">
+                  <div class="toggle-meta">
+                    <span class="toggle-title" data-t="lblRequireLocalAuth">فرض المصادقة بالمفتاح المحلي (موصى به)</span>
+                    <span class="toggle-desc" data-t="lblRequireLocalAuthDesc">يرفض أي طلب محلي لا يحمل مفتاح AuraBridge المحلي الخاص بك</span>
+                  </div>
+                  <input type="checkbox" id="local-auth-required" class="switch-input" checked>
+                </label>
+
+                <div class="key-display-box">
+                  <div style="min-width:0;flex:1;">
+                    <div class="info-key" style="font-size:0.78rem;" data-t="lblPrimaryLocalKey">المفتاح المحلي الرئيسي للتطبيقات</div>
+                    <div id="local-primary-key-val" class="mono" style="font-weight:800;font-size:0.86rem;word-break:break-all;">ab-local-••••••</div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" id="btn-toggle-local-key" class="btn btn-sm" data-t="btnShow">إظهار</button>
+                    <button type="button" id="btn-copy-local-key" class="btn btn-sm">
+                      <span data-icon="copy"></span>
+                      <span data-t="btnCopy">نسخ</span>
+                    </button>
+                    <button type="button" id="btn-rotate-local-key" class="btn btn-sm btn-danger">
+                      <span data-icon="refresh"></span>
+                      <span data-t="btnRotateKey">تدوير</span>
+                    </button>
+                  </div>
+                </div>
+
+                <button type="button" id="btn-sync-all-apps-local" class="btn btn-primary" style="width:100%;">
+                  <span data-icon="check"></span>
+                  <span data-t="btnSyncAllApps">تحديث ومزامنة جميع التطبيقات بالمفتاح المحلي</span>
+                </button>
+
+                <!-- Per-App Extra Local Keys -->
+                <div style="border-top:1px solid var(--border-subtle);padding-top:12px;display:flex;flex-direction:column;gap:10px;">
+                  <div class="form-label" data-t="lblExtraLocalKeys">مفاتيح محلية إضافية لكل تطبيق (اختياري)</div>
+                  <div style="display:flex;gap:8px;">
+                    <input type="text" id="new-local-key-name" class="form-control" placeholder="مثال: Cursor IDE أو Gemini CLI">
+                    <button type="button" id="btn-create-local-key" class="btn btn-sm">
+                      <span data-icon="plus"></span>
+                      <span data-t="btnCreateKey">إنشاء</span>
+                    </button>
+                  </div>
+                  <div id="extra-local-keys-list" class="stack-col" style="gap:8px;"></div>
+                </div>
+              </article>
+
+              <!-- Context & Token Optimizer Card -->
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <strong class="card-title" data-t="ctxOptTitle">مُحسّن السياق وتقليل استهلاك التوكن</strong>
+                    <div class="brand-subtitle" id="ctx-saved-badge">إجمالي التوكنات الموفّرة حتى الآن: 0</div>
+                  </div>
+                  <span class="card-icon" data-icon="sliders" style="color:var(--status-online);"></span>
+                </div>
+
+                <div>
+                  <div class="form-label" style="margin-bottom:8px;" data-t="lblOptPreset">وضع التحسين السريع (Presets)</div>
+                  <div class="preset-pills" id="ctx-preset-buttons">
+                    <button type="button" class="preset-btn" data-preset="off" data-t="presetOff">إيقاف (Off)</button>
+                    <button type="button" class="preset-btn active" data-preset="balanced" data-t="presetBalanced">متوازن (Balanced)</button>
+                    <button type="button" class="preset-btn" data-preset="aggressive" data-t="presetAggressive">مكثّف (Aggressive)</button>
+                  </div>
+                </div>
+
+                <div class="stack-col" style="gap:8px;">
+                  <label class="toggle-row">
+                    <div class="toggle-meta">
+                      <span class="toggle-title" data-t="optDedupTitle">إزالة مخرجات الأدوات المكررة (SHA-256 Dedup)</span>
+                      <span class="toggle-desc" data-t="optDedupDesc">يُبقي أحدث قراءة لأي ملف متطابق ويستبدل النسخ القديمة بإشارة خفيفة (توفير ضخم بلا فقدان)</span>
+                    </div>
+                    <input type="checkbox" id="opt-dedup" class="switch-input" checked>
+                  </label>
+                  <label class="toggle-row">
+                    <div class="toggle-meta">
+                      <span class="toggle-title" data-t="optPruneTitle">تقليم مخرجات الأدوات القديمة (Head + Tail)</span>
+                      <span class="toggle-desc" data-t="optPruneDesc">يحمي أحدث الدورات بالكامل ويقلّم سجلات البناء والبحث القديمة مع إبقاء البداية والنهاية</span>
+                    </div>
+                    <input type="checkbox" id="opt-prune" class="switch-input" checked>
+                  </label>
+                  <label class="toggle-row">
+                    <div class="toggle-meta">
+                      <span class="toggle-title" data-t="optSlimTitle">تنحيف مخططات أدوات MCP (Schema Slimming)</span>
+                      <span class="toggle-desc" data-t="optSlimDesc">يزيل الشروحات الطويلة والأمثلة الزائدة المتكررة في كل طلب</span>
+                    </div>
+                    <input type="checkbox" id="opt-slim" class="switch-input" checked>
+                  </label>
+                  <label class="toggle-row">
+                    <div class="toggle-meta">
+                      <span class="toggle-title" data-t="optTrimTitle">ضغط المسافات والأسطر الفارغة الزائدة</span>
+                      <span class="toggle-desc" data-t="optTrimDesc">ينظف الفراغات خارج كتل الأكواد دون المساس بالتنسيق البرمجي</span>
+                    </div>
+                    <input type="checkbox" id="opt-trim" class="switch-input" checked>
+                  </label>
+                  <label class="toggle-row">
+                    <div class="toggle-meta">
+                      <span class="toggle-title" data-t="optSmartThinkTitle">موازنة التفكير التلقائية (Smart Thinking Budget)</span>
+                      <span class="toggle-desc" data-t="optSmartThinkDesc">يخفض ميزانية التفكير تلقائياً للأسئلة القصيرة والعناوين غير الهندسية</span>
+                    </div>
+                    <input type="checkbox" id="opt-smart-think" class="switch-input" checked>
+                  </label>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="opt-keep-turns" class="form-label" data-t="lblKeepTurns">عدد الدورات الأخيرة المحمية</label>
+                    <input type="number" id="opt-keep-turns" class="form-control mono" min="1" max="30" value="6">
+                  </div>
+                  <div class="form-group">
+                    <label for="opt-old-chars" class="form-label" data-t="lblOldToolChars">أقصى طول لمخرج أداة قديم (حرف)</label>
+                    <input type="number" id="opt-old-chars" class="form-control mono" min="200" max="30000" value="1400">
+                  </div>
+                  <div class="form-group">
+                    <label for="opt-max-ctx" class="form-label" data-t="lblMaxContextTokens">سقف السياق للضغط التلقائي (0 = مفتوح)</label>
+                    <input type="number" id="opt-max-ctx" class="form-control mono" min="0" max="1000000" step="5000" value="140000">
+                  </div>
+                  <div class="form-group">
+                    <label for="opt-desc-chars" class="form-label" data-t="lblMaxToolDesc">أقصى طول لوصف الأداة (حرف)</label>
+                    <input type="number" id="opt-desc-chars" class="form-control mono" min="80" max="4000" value="600">
+                  </div>
+                </div>
+
+                <button type="button" id="btn-save-optimizer" class="btn btn-primary" style="width:100%;">
+                  <span data-icon="check"></span>
+                  <span data-t="btnSaveOptimizer">حفظ إعدادات ضبط السياق</span>
+                </button>
+              </article>
+            </div>
+          </section>
+
+          <!-- ================================================================
+               PAGE 5: CONNECTED APPS (WITH GEMINI CLI + LOCAL KEY ISOLATION)
+               ================================================================ -->
+          <section id="tab-apps" class="tab-pane">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title" data-t="sectionAppsTitle">التطبيقات المكتشفة والمزامنة الآمنة بالمفتاح المحلي</h2>
+                <p class="section-subtitle" data-t="sectionAppsSub">جميع التطبيقات ترتبط بمفتاح الجسر المحلي فقط (ab-local-...) بينما يدير الجسر التبديل بين المزودين داخلياً</p>
+              </div>
+              <button type="button" id="btn-apply-all-apps" class="btn btn-sm btn-primary">
+                <span data-icon="check"></span>
+                <span data-t="btnSyncAllApps">مزامنة جميع التطبيقات</span>
+              </button>
+            </div>
+
+            <div class="apps-grid">
+              <article class="card">
+                <div class="card-header">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="card-icon" data-icon="terminal"></div>
+                    <div>
+                      <h3 style="font-size:0.96rem;font-weight:800;" data-t="appClaudeCodeTitle">Claude Code CLI</h3>
+                      <p class="brand-subtitle" data-t="appClaudeCodeDesc">الطرفية وتكامل المطورين</p>
+                    </div>
+                  </div>
+                  <span id="badge-claude-code" class="chip chip-ok">...</span>
+                </div>
+                <div class="info-box">
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblConfigPath">ملف الإعدادات</span>
+                    <span class="info-val mono">~/.claude/settings.json</span>
+                  </div>
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblKeyIsolation">عزل المفتاح</span>
+                    <span id="badge-cc-local" class="chip">...</span>
+                  </div>
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblCapabilities">القدرات المفعّلة</span>
+                    <span class="info-val">Gemini / GPT / DeepSeek + xhigh</span>
+                  </div>
+                </div>
+                <button type="button" id="btn-apply-code" class="btn btn-primary" style="width:100%;">
+                  <span data-icon="check"></span>
+                  <span data-t="btnApplyCode">مزامنة Claude Code بالمفتاح المحلي</span>
+                </button>
+              </article>
+
+              <article class="card">
+                <div class="card-header">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="card-icon" data-icon="sparkles" style="color:var(--accent-secondary);"></div>
+                    <div>
+                      <h3 style="font-size:0.96rem;font-weight:800;" data-t="appGeminiCliTitle">Google Gemini CLI</h3>
+                      <p class="brand-subtitle" data-t="appGeminiCliDesc">عميل Gemini الرسمي (/v1beta/models)</p>
+                    </div>
+                  </div>
+                  <span id="badge-gemini-cli" class="chip">...</span>
+                </div>
+                <div class="info-box">
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblConfigPath">ملف الإعدادات</span>
+                    <span class="info-val mono">~/.gemini/.env + settings.json</span>
+                  </div>
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblKeyIsolation">عزل المفتاح</span>
+                    <span id="badge-gemini-local" class="chip">...</span>
+                  </div>
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblProtocol">البروتوكول</span>
+                    <span class="info-val mono">Gemini Native v1beta</span>
+                  </div>
+                </div>
+                <button type="button" id="btn-apply-gemini" class="btn btn-primary" style="width:100%;">
+                  <span data-icon="check"></span>
+                  <span data-t="btnApplyGemini">مزامنة Gemini CLI بالمفتاح المحلي</span>
+                </button>
+              </article>
+
+              <article class="card">
+                <div class="card-header">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="card-icon" data-icon="bot" style="color:var(--accent-violet);"></div>
+                    <div>
+                      <h3 style="font-size:0.96rem;font-weight:800;" data-t="appDshTitle">DeepSeek Harness</h3>
+                      <p class="brand-subtitle" data-t="appDshDesc">عميل سطح المكتب (dsh / pi-ai)</p>
+                    </div>
+                  </div>
+                  <span id="badge-dsh" class="chip chip-ok">...</span>
+                </div>
+                <div class="info-box">
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblConfigPath">ملف البروفايل</span>
+                    <span class="info-val mono">~/.dsh/.../cordis.patch.yml</span>
+                  </div>
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblKeyIsolation">عزل المفتاح</span>
+                    <span id="badge-dsh-local" class="chip">...</span>
+                  </div>
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblProtocol">البروتوكول</span>
+                    <span class="info-val mono">Responses → Gemini/Chat</span>
+                  </div>
+                </div>
+                <button type="button" id="btn-apply-dsh" class="btn btn-primary" style="width:100%;">
+                  <span data-icon="check"></span>
+                  <span data-t="btnApplyDsh">مزامنة DeepSeek Harness</span>
+                </button>
+              </article>
+
+              <article class="card">
+                <div class="card-header">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div class="card-icon" data-icon="desktop" style="color:var(--accent-primary);"></div>
+                    <div>
+                      <h3 style="font-size:0.96rem;font-weight:800;" data-t="appClaudeDesktopTitle">Claude Desktop</h3>
+                      <p class="brand-subtitle" data-t="appClaudeDesktopDesc">تطبيق سطح المكتب (Claude-3p)</p>
+                    </div>
+                  </div>
+                  <span id="badge-claude-desktop" class="chip chip-ok">...</span>
+                </div>
+                <div class="info-box">
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblGateway">البوابة المباشرة</span>
+                    <span class="info-val mono">http://127.0.0.1:18787</span>
+                  </div>
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblKeyIsolation">عزل المفتاح</span>
+                    <span id="badge-cd-local" class="chip">...</span>
+                  </div>
+                  <div class="info-row">
+                    <span class="info-key" data-t="lblDirectMode">الوضع المباشر</span>
+                    <span class="info-val" data-t="directGatewayOk">مربوط مباشرة بالجسر</span>
+                  </div>
+                </div>
+                <button type="button" id="btn-apply-desktop" class="btn btn-primary" style="width:100%;">
+                  <span data-icon="check"></span>
+                  <span data-t="btnApplyDesktop">تطبيق الإعدادات على Claude Desktop</span>
+                </button>
+              </article>
+            </div>
+
+            <!-- Universal Client Quick Connect Snippets -->
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <strong class="card-title" data-t="universalConnectTitle">الربط السريع لأي تطبيق آخر (Cursor • Cline • Roo • OpenAI / Gemini / Anthropic SDK)</strong>
+                  <div class="brand-subtitle" data-t="universalConnectSub">استخدم الروابط التالية مع المفتاح المحلي المعزول ليحصل تطبيقك على التبديل التلقائي وضغط السياق</div>
+                </div>
+                <button type="button" id="btn-copy-snippet-key" class="btn btn-sm">
+                  <span data-icon="copy"></span>
+                  <span data-t="btnCopyLocalKey">نسخ المفتاح المحلي</span>
+                </button>
+              </div>
+              <pre id="universal-endpoints-snippet" class="code-snippet">OpenAI / Cursor / Cline Base URL : http://127.0.0.1:18787/v1
+Anthropic / Claude SDK Base URL  : http://127.0.0.1:18787
+Google Gemini SDK / CLI Base URL : http://127.0.0.1:18787
+Local Bridge API Key             : (auto-generated in Local Vault)</pre>
+            </article>
+          </section>
+
+          <!-- ================================================================
+               PAGE 6: PER-AGENT ANALYTICS
+               ================================================================ -->
           <section id="tab-agents" class="tab-pane">
             <div class="section-header">
               <div>
@@ -315,7 +1095,7 @@
             <div id="agents-empty" class="empty-state">
               <span data-icon="bot"></span>
               <strong data-t="agentsEmptyTitle">لم يُسجّل نشاط للوكلاء بعد</strong>
-              <p style="font-size:0.82rem;max-width:460px;" data-t="agentsEmptySub">عند تشغيل أي طلب عبر Claude Code أو الوكلاء الفرعيين (Subagents) أو DeepSeek Harness أو Claude Desktop ستظهر بطاقة إحصائيات تفصيلية لكل وكيل هنا.</p>
+              <p style="font-size:0.82rem;max-width:460px;" data-t="agentsEmptySub">عند تشغيل أي طلب عبر Claude Code أو Gemini CLI أو DeepSeek Harness أو Cursor ستظهر بطاقة إحصائيات تفصيلية لكل وكيل هنا.</p>
             </div>
 
             <div id="agents-grid" class="agents-grid" style="display:none;"></div>
@@ -345,12 +1125,14 @@
             </div>
           </section>
 
-          <!-- PAGE 3: LIVE REQUEST LOGS -->
+          <!-- ================================================================
+               PAGE 7: LIVE REQUEST LOGS
+               ================================================================ -->
           <section id="tab-logs" class="tab-pane">
             <div class="section-header">
               <div>
                 <h2 class="section-title" data-t="sectionRecentLogs">سجل الطلبات المباشر</h2>
-                <p class="section-subtitle" data-t="sectionRecentLogsSub">مراقبة وتصفية الطلبات المعالجة عبر الجسر لحظة بلحظة</p>
+                <p class="section-subtitle" data-t="sectionRecentLogsSub">مراقبة المزود والبروتوكول والنماذج والتوكنات الموفّرة لكل طلب لحظة بلحظة</p>
               </div>
               <div class="filter-bar">
                 <select id="filter-client" class="form-control" aria-label="تصفية حسب الوكيل">
@@ -370,7 +1152,7 @@
               <div id="logs-empty" class="empty-state">
                 <span data-icon="activity"></span>
                 <strong data-t="logsEmptyTitle">لا توجد طلبات مسجلة تطابق التصفية</strong>
-                <p style="font-size:0.82rem;max-width:440px;" data-t="logsEmptySub">عند استخدام Claude Code أو DeepSeek Harness أو تشغيل فحص النماذج المباشر ستظهر السجلات الدقيقة هنا.</p>
+                <p style="font-size:0.82rem;max-width:440px;" data-t="logsEmptySub">عند استخدام Claude Code أو Gemini CLI أو DeepSeek Harness أو تشغيل فحص النماذج المباشر ستظهر السجلات الدقيقة هنا.</p>
               </div>
               <div id="logs-table-wrap" class="table-wrap" style="display:none;">
                 <table class="data-table">
@@ -378,9 +1160,10 @@
                     <tr>
                       <th data-t="colTime">الوقت</th>
                       <th data-t="colClient">الوكيل</th>
+                      <th data-t="colProvider">المزود / البروتوكول</th>
                       <th data-t="colModel">النموذج</th>
                       <th data-t="colStatus">الحالة</th>
-                      <th data-t="colTokens">التوكنات (دخول / خروج / كاش)</th>
+                      <th data-t="colTokens">دخول / خروج / كاش / موفّر</th>
                       <th data-t="colLatency">الزمن</th>
                     </tr>
                   </thead>
@@ -390,200 +1173,14 @@
             </div>
           </section>
 
-          <!-- PAGE 4: CONNECTED APPS -->
-          <section id="tab-apps" class="tab-pane">
-            <div class="section-header">
-              <div>
-                <h2 class="section-title" data-t="sectionAppsTitle">التطبيقات المكتشفة والمزامنة بنقرة واحدة</h2>
-                <p class="section-subtitle" data-t="sectionAppsSub">تطبيق إعدادات النماذج والقدرات والتفكير والوسائط المتعددة تلقائياً</p>
-              </div>
-            </div>
-
-            <div class="apps-grid">
-              <article class="card">
-                <div class="card-header">
-                  <div style="display:flex;align-items:center;gap:12px;">
-                    <div class="card-icon" data-icon="terminal"></div>
-                    <div>
-                      <h3 style="font-size:0.96rem;font-weight:800;" data-t="appClaudeCodeTitle">Claude Code CLI</h3>
-                      <p class="brand-subtitle" data-t="appClaudeCodeDesc">الطرفية وتكامل المطورين</p>
-                    </div>
-                  </div>
-                  <span id="badge-claude-code" class="chip chip-ok">...</span>
-                </div>
-
-                <div class="info-box">
-                  <div class="info-row">
-                    <span class="info-key" data-t="lblConfigPath">ملف الإعدادات</span>
-                    <span class="info-val mono">~/.claude/settings.json</span>
-                  </div>
-                  <div class="info-row">
-                    <span class="info-key" data-t="lblCapabilities">القدرات المفعّلة</span>
-                    <span class="info-val">Effort xhigh + Vision + PDF</span>
-                  </div>
-                  <div class="info-row">
-                    <span class="info-key" data-t="lblVoiceNote">ملاحظة الصوت (/voice)</span>
-                    <span class="info-val" data-t="cliVoiceLimit">يتطلب حساب Claude.ai رسمي</span>
-                  </div>
-                </div>
-
-                <button type="button" id="btn-apply-code" class="btn btn-primary" style="width:100%;">
-                  <span data-icon="check"></span>
-                  <span data-t="btnApplyCode">مزامنة وتطبيق على Claude Code</span>
-                </button>
-              </article>
-
-              <article class="card">
-                <div class="card-header">
-                  <div style="display:flex;align-items:center;gap:12px;">
-                    <div class="card-icon" data-icon="bot" style="color:var(--accent-violet);"></div>
-                    <div>
-                      <h3 style="font-size:0.96rem;font-weight:800;" data-t="appDshTitle">DeepSeek Harness</h3>
-                      <p class="brand-subtitle" data-t="appDshDesc">عميل سطح المكتب (dsh / pi-ai)</p>
-                    </div>
-                  </div>
-                  <span id="badge-dsh" class="chip chip-ok">...</span>
-                </div>
-
-                <div class="info-box">
-                  <div class="info-row">
-                    <span class="info-key" data-t="lblConfigPath">ملف البروفايل</span>
-                    <span class="info-val mono">~/.dsh/.../cordis.patch.yml</span>
-                  </div>
-                  <div class="info-row">
-                    <span class="info-key" data-t="lblProtocol">البروتوكول</span>
-                    <span class="info-val mono">openai-responses</span>
-                  </div>
-                  <div class="info-row">
-                    <span class="info-key" data-t="lblModalities">الصور ومستويات التفكير</span>
-                    <span class="info-val">text + image + off..xhigh</span>
-                  </div>
-                </div>
-
-                <button type="button" id="btn-apply-dsh" class="btn btn-primary" style="width:100%;">
-                  <span data-icon="check"></span>
-                  <span data-t="btnApplyDsh">مزامنة وتطبيق على DeepSeek Harness</span>
-                </button>
-              </article>
-
-              <article class="card">
-                <div class="card-header">
-                  <div style="display:flex;align-items:center;gap:12px;">
-                    <div class="card-icon" data-icon="desktop" style="color:var(--accent-secondary);"></div>
-                    <div>
-                      <h3 style="font-size:0.96rem;font-weight:800;" data-t="appClaudeDesktopTitle">Claude Desktop</h3>
-                      <p class="brand-subtitle" data-t="appClaudeDesktopDesc">تطبيق سطح المكتب (Claude-3p)</p>
-                    </div>
-                  </div>
-                  <span id="badge-claude-desktop" class="chip chip-ok">...</span>
-                </div>
-
-                <div class="info-box">
-                  <div class="info-row">
-                    <span class="info-key" data-t="lblGateway">البوابة المباشرة</span>
-                    <span class="info-val mono">http://127.0.0.1:18787</span>
-                  </div>
-                  <div class="info-row">
-                    <span class="info-key" data-t="lblGuid">معرّف التكوين</span>
-                    <span class="info-val mono">...000000187870</span>
-                  </div>
-                  <div class="info-row">
-                    <span class="info-key" data-t="lblDirectMode">الوضع المباشر</span>
-                    <span class="info-val" data-t="directGatewayOk">مربوط مباشرة بالجسر</span>
-                  </div>
-                </div>
-
-                <button type="button" id="btn-apply-desktop" class="btn btn-primary" style="width:100%;">
-                  <span data-icon="check"></span>
-                  <span data-t="btnApplyDesktop">تطبيق الإعدادات على Claude Desktop</span>
-                </button>
-              </article>
-            </div>
-          </section>
-
-          <!-- PAGE 5: PROVIDERS, MODELS & REASONING -->
-          <section id="tab-providers" class="tab-pane">
-            <div class="section-header">
-              <div>
-                <h2 class="section-title" data-t="sectionProvidersTitle">إدارة المزود والنماذج ومستوى التفكير</h2>
-                <p class="section-subtitle" data-t="sectionProvidersSub">تُحفظ التعديلات تلقائياً في ملف .env الخاص بالجسر وتعمل فوراً</p>
-              </div>
-            </div>
-
-            <div class="rainbow-halo-box">
-              <div class="rainbow-halo-inner">
-                <div class="form-grid">
-                  <div class="form-group">
-                    <label for="prov-url" class="form-label" data-t="lblUpstreamUrl">عنوان المزود الرئيسي (Upstream Base URL)</label>
-                    <input type="text" id="prov-url" class="form-control mono" value="https://agentrouter.org">
-                  </div>
-
-                  <div class="form-group">
-                    <label for="prov-key" class="form-label" data-t="lblApiKey">مفتاح API (اتركه فارغاً للإبقاء على الحالي)</label>
-                    <div class="input-with-action">
-                      <input type="password" id="prov-key" class="form-control mono" placeholder="sk-...">
-                      <button id="btn-toggle-key" type="button" class="input-inline-btn" data-t="btnShow">إظهار</button>
-                    </div>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="prov-opus" class="form-label" data-t="lblOpusModel">نموذج فئة Opus (المهام الهندسية المعقدة)</label>
-                    <input type="text" id="prov-opus" class="form-control mono" value="gpt-6.1-sol">
-                  </div>
-
-                  <div class="form-group">
-                    <label for="prov-sonnet" class="form-label" data-t="lblSonnetModel">نموذج فئة Sonnet (المهام المتوازنة)</label>
-                    <input type="text" id="prov-sonnet" class="form-control mono" value="gpt-6-astra">
-                  </div>
-
-                  <div class="form-group">
-                    <label for="prov-haiku" class="form-label" data-t="lblHaikuModel">نموذج فئة Haiku (الوكلاء والمهام الخفيفة)</label>
-                    <input type="text" id="prov-haiku" class="form-control mono" value="gpt-5.6-sol">
-                  </div>
-
-                  <div class="form-group">
-                    <label for="prov-reasoning" class="form-label" data-t="lblReasoningEffort">مستوى التفكير الافتراضي (Reasoning Effort)</label>
-                    <select id="prov-reasoning" class="form-control">
-                      <option value="xhigh">xhigh — أقصى عمق تحليلي واستدلال</option>
-                      <option value="high">high — تفكير عميق للمهام الصعبة</option>
-                      <option value="medium" selected>medium — متوازن وموصى به</option>
-                      <option value="low">low — سريع وأقل استهلاكاً</option>
-                      <option value="minimal">minimal — خفيف جداً</option>
-                      <option value="none">none — إيقاف التفكير</option>
-                    </select>
-                  </div>
-
-                  <div class="form-group full-width">
-                    <label for="prov-summary" class="form-label" data-t="lblReasoningSummary">ملخص التفكير (Reasoning Summary)</label>
-                    <select id="prov-summary" class="form-control">
-                      <option value="auto" selected>auto — عرض ملخص التفكير تلقائياً</option>
-                      <option value="detailed">detailed — ملخص تفصيلي</option>
-                      <option value="concise">concise — ملخص مختصر</option>
-                      <option value="none">none — بدون ملخص</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div style="display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap;margin-top:20px;">
-                  <button type="button" id="btn-probe-inline" class="btn">
-                    <span data-icon="zap"></span>
-                    <span data-t="btnProbeModels">فحص النماذج حياً</span>
-                  </button>
-                  <button type="button" id="btn-save-provider" class="btn btn-primary">
-                    <span data-icon="check"></span>
-                    <span data-t="btnSaveProvider">حفظ وتطبيق الإعدادات</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- PAGE 6: SHIELD & CAPABILITY DIAGNOSTICS -->
+          <!-- ================================================================
+               PAGE 8: SHIELD & CAPABILITY MATRIX
+               ================================================================ -->
           <section id="tab-shield" class="tab-pane">
             <div class="section-header">
               <div>
                 <h2 class="section-title" data-t="sectionShieldTitle">درع الحماية ومصفوفة القدرات</h2>
-                <p class="section-subtitle" data-t="sectionShieldSub">ضبط إعادة المحاولة التلقائية وحالة دعم الصور والصوت والملفات والتفكير</p>
+                <p class="section-subtitle" data-t="sectionShieldSub">ضبط إعادة المحاولة التلقائية وحالة دعم Gemini و OpenAI و Anthropic</p>
               </div>
             </div>
 
@@ -621,36 +1218,36 @@
 
               <article class="card">
                 <div class="card-header">
-                  <strong class="card-title" data-t="capMatrixTitle">مصفوفة دعم الوسائط والتفكير (الحقيقة الفعلية)</strong>
+                  <strong class="card-title" data-t="capMatrixTitle">مصفوفة دعم البروتوكولات والقدرات</strong>
                   <span class="card-icon" data-icon="sparkles"></span>
                 </div>
 
                 <div class="info-box">
                   <div class="info-row">
-                    <span class="info-key" data-t="matVision">الصور واللقطات (Vision)</span>
+                    <span class="info-key" data-t="matGeminiNative">معمارية Google Gemini (v1beta + ThoughtSignature)</span>
                     <span class="chip chip-ok" data-t="matSupported">مدعوم بالكامل</span>
                   </div>
                   <div class="info-row">
-                    <span class="info-key" data-t="matPdf">مستندات PDF</span>
+                    <span class="info-key" data-t="matMultiFailover">التبديل التلقائي بين عدة مزودين (Failover)</span>
                     <span class="chip chip-ok" data-t="matSupported">مدعوم بالكامل</span>
                   </div>
                   <div class="info-row">
-                    <span class="info-key" data-t="matThinking">مستويات التفكير (low → xhigh)</span>
+                    <span class="info-key" data-t="matLocalKey">عزل المفتاح المحلي (Local Bridge Auth)</span>
                     <span class="chip chip-ok" data-t="matSupported">مدعوم بالكامل</span>
                   </div>
                   <div class="info-row">
-                    <span class="info-key" data-t="matAudioApi">إدخال الصوت المباشر للنموذج (input_audio)</span>
-                    <span class="chip chip-warn" data-t="matUpstreamNo">غير متاح في agentrouter.org</span>
+                    <span class="info-key" data-t="matVision">الصور واللقطات و PDF والصوت (Gemini)</span>
+                    <span class="chip chip-ok" data-t="matSupported">مدعوم بالكامل</span>
                   </div>
                   <div class="info-row">
-                    <span class="info-key" data-t="matDshVoice">الإدخال الصوتي المحلي في DeepSeek Harness</span>
-                    <span class="chip chip-ok" data-t="matLocalStt">متاح محلياً (SenseVoice)</span>
+                    <span class="info-key" data-t="matThinking">مستويات التفكير (ThinkingConfig + Reasoning)</span>
+                    <span class="chip chip-ok" data-t="matSupported">مدعوم بالكامل</span>
+                  </div>
+                  <div class="info-row">
+                    <span class="info-key" data-t="matContextOpt">ضغط السياق وتقليل استهلاك التوكن</span>
+                    <span class="chip chip-ok" data-t="matSupported">مدعوم بالكامل</span>
                   </div>
                 </div>
-
-                <p style="font-size:0.8rem;color:var(--text-muted);line-height:1.6;" data-t="capMatrixNote">
-                  أمر /voice داخل Claude Code مقيد برمجياً بحسابات Claude.ai الرسمية، بينما يدعم DeepSeek Harness الإدخال الصوتي المحلي عبر إضافة Voice Input بعد تنزيل نموذج SenseVoice من مدير الإضافات.
-                </p>
               </article>
             </div>
 
@@ -662,7 +1259,7 @@
               <div class="info-box">
                 <div class="info-row">
                   <span class="info-key" data-t="lblCurrentVersion">الإصدار المثبت حالياً</span>
-                  <span class="chip mono" id="shield-current-ver">v2.1.0</span>
+                  <span class="chip mono" id="shield-current-ver">v2.2.0</span>
                 </div>
                 <div class="info-row">
                   <span class="info-key" data-t="lblLatestVersion">أحدث إصدار على GitHub</span>
@@ -693,25 +1290,25 @@
             <span data-icon="activity"></span>
             <span data-t="dockUsage">المؤشرات</span>
           </button>
-          <button type="button" class="dock-btn" data-tab="tab-agents">
-            <span data-icon="bot"></span>
-            <span data-t="dockAgents">الوكلاء</span>
+          <button type="button" class="dock-btn" data-tab="tab-account">
+            <span data-icon="wallet"></span>
+            <span data-t="dockAccount">الحساب</span>
           </button>
-          <button type="button" class="dock-btn" data-tab="tab-logs">
-            <span data-icon="terminal"></span>
-            <span data-t="dockLogs">السجل</span>
+          <button type="button" class="dock-btn" data-tab="tab-providers">
+            <span data-icon="layers"></span>
+            <span data-t="dockProviders">المزودون</span>
+          </button>
+          <button type="button" class="dock-btn" data-tab="tab-optimizer">
+            <span data-icon="sliders"></span>
+            <span data-t="dockOptimizer">السياق</span>
           </button>
           <button type="button" class="dock-btn" data-tab="tab-apps">
             <span data-icon="desktop"></span>
             <span data-t="dockApps">التطبيقات</span>
           </button>
-          <button type="button" class="dock-btn" data-tab="tab-providers">
-            <span data-icon="database"></span>
-            <span data-t="dockProviders">النماذج</span>
-          </button>
-          <button type="button" class="dock-btn" data-tab="tab-shield">
-            <span data-icon="shield"></span>
-            <span data-t="dockShield">الدرع</span>
+          <button type="button" class="dock-btn" data-tab="tab-logs">
+            <span data-icon="terminal"></span>
+            <span data-t="dockLogs">السجل</span>
           </button>
         </nav>
       </div>
@@ -724,7 +1321,7 @@
       <div class="card-header">
         <div>
           <h3 id="probe-modal-title" style="font-size:1.05rem;font-weight:800;" data-t="probeModalTitle">نتيجة الفحص الحي للنماذج</h3>
-          <p class="brand-subtitle" data-t="probeModalSub">اختبار فعلي مباشر لكل نموذج مع المزود الحالي</p>
+          <p class="brand-subtitle" data-t="probeModalSub">اختبار فعلي مباشر لكل نموذج ببروتوكوله الفعلي (Gemini / Chat / Responses / Anthropic)</p>
         </div>
         <button type="button" id="btn-close-probe" class="btn btn-sm" aria-label="إغلاق">
           <span data-icon="close"></span>
