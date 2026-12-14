@@ -1,6 +1,6 @@
 [package]
 name = "claude-switch-pro"
-version = "2.2.0"
+version = "2.2.1"
 description = "Unified Aura Desktop Control Center & Embedded Responses Bridge"
 authors = ["Mstrq4"]
 license = "MIT"

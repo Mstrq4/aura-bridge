@@ -592,7 +592,7 @@ dependencies = [
 
 [[package]]
 name = "claude-bridge-core"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "axum",
  "bytes",
@@ -613,7 +613,7 @@ dependencies = [
 
 [[package]]
 name = "claude-switch-pro"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "claude-bridge-core",
  "serde",
@@ -628,7 +628,7 @@ dependencies = [
 
 [[package]]
 name = "claude-switch-pro-setup"
-version = "2.2.0"
+version = "2.2.1"
 dependencies = [
  "claude-bridge-core",
  "serde",
